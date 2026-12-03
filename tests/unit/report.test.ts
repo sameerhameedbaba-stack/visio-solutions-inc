@@ -36,10 +36,10 @@ describe('report checklist', () => {
     }
   });
 
-  it('ties every section to a promise from the summary deck', () => {
+  it('gives every section a plain one-line lead, with no slide references', () => {
     for (const section of reportSections) {
-      expect(section.promise.slide).toMatch(/^Slide \d+$/);
-      expect(section.promise.text.length).toBeGreaterThan(10);
+      expect(section.lead.length).toBeGreaterThan(10);
+      expect(section.lead).not.toMatch(/slide|summary|promise/i);
     }
   });
 

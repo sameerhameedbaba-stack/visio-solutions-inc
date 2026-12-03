@@ -68,11 +68,14 @@ test.describe('report deck on the website', () => {
   test('shows the standard service as done, slide by slide', async ({ page }) => {
     await page.getByRole('button', { name: 'Next slide' }).click();
     const threats = page.locator(activeSlide);
-    await expect(threats).toContainText('We remove the threat and repair the damage.');
+    await expect(threats).toContainText('Here is what we checked and cleaned on your computer.');
     await expect(threats).toContainText('Scanned and cleaned');
     await expect(threats).not.toContainText(/found/i);
     await page.keyboard.press('End');
     await expect(page.locator(activeSlide)).toContainText('Thank you');
+    // No slide points back to the sales deck.
+    const text = await page.locator('[data-deck]').evaluate((node) => node.textContent ?? '');
+    expect(text).not.toMatch(/promised|summary/i);
   });
 
   test('the technician can change items, and the slides follow', async ({ page }) => {

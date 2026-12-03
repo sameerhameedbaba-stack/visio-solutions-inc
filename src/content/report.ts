@@ -2,7 +2,7 @@
  * Content and rules for the /report post-sales deck: the service report a
  * technician fills in after the work, then presents to the customer.
  *
- * Every slide answers a promise made in the /summary sales deck. The deck
+ * The slides follow the same areas as the /summary sales deck. The deck
  * opens straight on the slides with the standard service (every item done);
  * the technician can open the checklist to change any item that does not
  * apply to a customer. Wording is neutral ("Scanned and cleaned", not "Found
@@ -13,7 +13,7 @@ import { deckBrand } from './summary';
 
 export const reportTitle = `${deckBrand.full} — Your service report`;
 export const reportDescription =
-  'What we took care of for you, as promised: threats, performance, every entry point, protection and support.';
+  'What we took care of for you: threats, performance, every entry point, protection and support.';
 
 /** What happened to one checklist item. */
 export type ItemStatus = 'done' | 'clear' | 'pending' | 'skip';
@@ -50,8 +50,8 @@ export interface ReportSection {
   title: [string, string];
   /** Eyebrow on the slide. */
   eyebrow: string;
-  /** The promise from the summary deck this slide answers. */
-  promise: { slide: string; text: string };
+  /** One plain sentence under the slide heading. */
+  lead: string;
   items: ReportItem[];
 }
 
@@ -63,7 +63,7 @@ export const reportSections: ReportSection[] = [
     formTitle: 'Threats removed and damage repaired',
     title: ['We removed the threats', 'and repaired the damage.'],
     eyebrow: 'Threat clean-up',
-    promise: { slide: 'Slide 6', text: 'We remove the threat and repair the damage.' },
+    lead: 'Here is what we checked and cleaned on your computer.',
     items: [
       {
         id: 'malware',
@@ -107,7 +107,7 @@ export const reportSections: ReportSection[] = [
     formTitle: 'Performance and setup',
     title: ['Faster, cleaner and', 'properly configured.'],
     eyebrow: 'Performance & setup',
-    promise: { slide: 'Slide 5', text: 'Fast, clean, and properly configured.' },
+    lead: 'Here is how we tuned up your computer for everyday use.',
     items: [
       {
         id: 'startup',
@@ -158,7 +158,7 @@ export const reportSections: ReportSection[] = [
     formTitle: 'Every entry point',
     title: ['Not just the computer —', 'every entry point.'],
     eyebrow: 'Entry points',
-    promise: { slide: 'Slide 7', text: 'Visio protects every entry point.' },
+    lead: 'Here is everything around your computer that we looked after.',
     items: [
       {
         id: 'wifi',
@@ -202,7 +202,7 @@ export const reportSections: ReportSection[] = [
     formTitle: 'Protection now active',
     title: ['Your protection is', 'switched on.'],
     eyebrow: 'Security suite',
-    promise: { slide: 'Slide 8', text: 'Complete Security Suite, not just computer repair.' },
+    lead: 'Here is the protection now running for you.',
     items: [
       {
         id: 'antivirus',
@@ -253,10 +253,7 @@ export const reportSections: ReportSection[] = [
     formTitle: 'Support',
     title: ['Ongoing protection,', 'not a one-time fix.'],
     eyebrow: 'Your coverage',
-    promise: {
-      slide: 'Slide 9',
-      text: 'Basic support is a one-time fix. Visio is ongoing protection.',
-    },
+    lead: 'Here is how your ongoing support works.',
     items: [
       {
         id: 'support',

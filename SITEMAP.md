@@ -64,7 +64,7 @@ Legend: **Idx** = indexation recommendation.
   showing the standard service (every item done, in neutral wording such as
   "Scanned and cleaned"). The small pencil button opens a checklist where the
   technician can add the customer's details and set any item to All clear, In
-  progress or Not included (left off the slides). Every slide answers a promise
-  from `/summary`. Changes are kept in that browser only (localStorage) until
+  progress or Not included (left off the slides). The slides follow the same
+  areas as `/summary`. Changes are kept in that browser only (localStorage) until
   "New customer" resets them. Same self-contained folder layout as `/summary`,
   also `noindex` and out of the sitemap.

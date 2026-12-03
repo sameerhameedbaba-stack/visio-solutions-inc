@@ -42,7 +42,7 @@ import { cn } from '@/lib/utils';
 
 /*
  * Slides of the /report post-sales deck, built from the technician's report.
- * Each section slide answers one promise from the /summary deck and lists only
+ * Each section slide covers one area of the service and lists only
  * the items recorded for this customer, each with an honest status in words.
  */
 
@@ -138,23 +138,6 @@ function ItemCard({ item, status }: { item: ReportItem; status: ItemStatus }) {
   );
 }
 
-/** The summary-deck promise this slide answers. */
-function PromiseNote({ section }: { section: Pick<ReportSection, 'promise'> }) {
-  return (
-    <figure
-      data-a
-      className="mt-6 max-w-[34rem] rounded-2xl border border-slate-200 bg-white/80 px-5 py-4 short:mt-4 short:py-3"
-    >
-      <figcaption className="text-[0.78rem] font-bold uppercase tracking-[0.12em] text-slate-600">
-        You were promised · {section.promise.slide} of your summary
-      </figcaption>
-      <blockquote className="mt-1.5 font-display text-[1.15rem] font-bold leading-snug text-slate-900">
-        “{section.promise.text}”
-      </blockquote>
-    </figure>
-  );
-}
-
 function TallyLine({ report, items }: { report: ServiceReport; items: ReportItem[] }) {
   const counts = tally(report, items);
   const parts = [
@@ -212,8 +195,7 @@ function CoverSlide({ report }: { report: ServiceReport }) {
             Here’s what we took care of <Spectrum>for you.</Spectrum>
           </h2>
           <p data-a className={deckType.lead}>
-            Each slide shows what we promised in your summary — and what we have taken care of for
-            you.
+            Here is everything we looked after — area by area, in plain words.
           </p>
           {details.length ? (
             <dl
@@ -287,7 +269,9 @@ function SectionSlide({ section, report }: { section: ReportSection; report: Ser
           <h2 data-a className={deckType.h2}>
             {section.title[0]} <Spectrum>{section.title[1]}</Spectrum>
           </h2>
-          <PromiseNote section={section} />
+          <p data-a className={deckType.lead}>
+            {section.lead}
+          </p>
           <TallyLine report={report} items={items} />
         </div>
         <ul
@@ -317,8 +301,7 @@ function EnvironmentSlide({ report }: { report: ServiceReport }) {
           Your digital life, <Spectrum>looked after as one system.</Spectrum>
         </h2>
         <p data-a className={cn(deckType.lead, 'mx-auto max-w-[44rem] short:mt-3')}>
-          You were promised protection for the complete digital environment (slide 4 of your
-          summary). Here is where it now stands.
+          Here is where each part of your digital life now stands.
         </p>
         <div className="relative mt-6 w-full max-w-[min(100%,54rem,92vh)] short:mt-3">
           <div className="relative aspect-[10/7.4] sm:aspect-[10/3.6]">
@@ -423,7 +406,11 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
           <h2 data-a className={deckType.h2}>
             Ongoing protection, <Spectrum>not a one-time fix.</Spectrum>
           </h2>
-          {supportSection ? <PromiseNote section={supportSection} /> : null}
+          {supportSection ? (
+            <p data-a className={deckType.lead}>
+              {supportSection.lead}
+            </p>
+          ) : null}
           {supportItems.length ? (
             <ul className="mt-5 grid gap-3">
               {supportItems.map((item) => (
@@ -599,7 +586,7 @@ const sectionNotes: Record<string, string> = {
   performance:
     'Show the difference: open something that used to be slow. Mention anything still in progress and when it will finish.',
   entry:
-    'Connect back to the summary: “We promised every entry point, not just the laptop — here is each one.”',
+    'Explain that protection covers everything the computer connects to, not just the computer — then go through each one.',
   protection:
     'Name what is now running on their devices. Only the protection listed here is active — do not add anything that is not on this slide.',
 };
@@ -613,7 +600,7 @@ export function buildReportSlides(report: ServiceReport): DeckSlide[] {
     {
       id: 'cover',
       label: 'Your service report',
-      note: 'Greet them, confirm the device and the plan, then explain that each slide shows a promise from the summary and what we took care of. If anything on these slides was not done for this customer, use the pencil button to change it first.',
+      note: 'Greet them, confirm the device and the plan, then explain that each slide covers one area and what we took care of. If anything on these slides was not done for this customer, use the pencil button to change it first.',
       glow: ['#10B981', '#2563EB', '#7C3AED'],
       render: () => <CoverSlide report={report} />,
     },

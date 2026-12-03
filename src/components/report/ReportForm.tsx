@@ -209,9 +209,7 @@ export function ReportForm({
             >
               {section.formTitle}
             </h2>
-            <p className="mt-1 text-[0.92rem] font-medium text-slate-600">
-              Answers {section.promise.slide.toLowerCase()} of the summary: “{section.promise.text}”
-            </p>
+            <p className="mt-1 text-[0.92rem] font-medium text-slate-600">{section.lead}</p>
             <div className="mt-4 divide-y divide-slate-100">
               {section.items.map((item) => {
                 const current = report.statuses[item.id] ?? 'skip';
