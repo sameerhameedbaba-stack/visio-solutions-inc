@@ -1,6 +1,7 @@
 import {
   BrickWall,
   Clock3,
+  ShieldCheck,
   Mail,
   MailCheck,
   Phone,
@@ -9,15 +10,17 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { company } from '@/content/company';
-import { deckBrand } from '@/content/summary';
 import {
   areaStatus,
   coverageUntil,
   environmentAreas,
   formatLongDate,
+  isTollFree,
+  networkProtected,
   planById,
   reportSections,
   shownItems,
+  supportNumbers,
   tally,
   type ItemIcon,
   type ItemStatus,
@@ -66,7 +69,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 export function StatusPill({ status, item }: { status: ItemStatus; item: ReportItem }) {
   if (status === 'done') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 py-0.5 pl-0.5 pr-3 text-[0.9rem] font-bold text-emerald-800">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-0.5 pl-0.5 pr-3 text-[0.9rem] font-bold text-emerald-800 sm:whitespace-nowrap">
         <Tick className="h-5 w-5" />
         {item.doneText}
       </span>
@@ -74,7 +77,7 @@ export function StatusPill({ status, item }: { status: ItemStatus; item: ReportI
   }
   if (status === 'clear') {
     return (
-      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-blue-800">
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-blue-800 sm:whitespace-nowrap">
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-700 text-white">
           <Search aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
         </span>
@@ -83,7 +86,7 @@ export function StatusPill({ status, item }: { status: ItemStatus; item: ReportI
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-amber-900">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-amber-900 sm:whitespace-nowrap">
       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-700 text-white">
         <Clock3 aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
       </span>
@@ -188,7 +191,7 @@ function CoverSlide({ report }: { report: ServiceReport }) {
   ].filter((stat) => stat.value > 0);
   return (
     <Frame>
-      <div className="grid w-full items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
         <div>
           <Eyebrow tone="good">Your service report</Eyebrow>
           <h2 data-a className={deckType.h1}>
@@ -259,11 +262,122 @@ function CoverSlide({ report }: { report: ServiceReport }) {
 
 /* ---- 2–5. Section slides -------------------------------------------------- */
 
-function SectionSlide({ section, report }: { section: ReportSection; report: ServiceReport }) {
+/** The home network inside a protected boundary: not just this computer. */
+function NetworkVisual() {
+  const devices: { emoji: EmojiName; label: string; left: number; top: number }[] = [
+    { emoji: 'laptop', label: 'This computer', left: 17, top: 27 },
+    { emoji: 'desktop', label: 'Other computers', left: 83, top: 27 },
+    { emoji: 'phone', label: 'Phones & tablets', left: 17, top: 76 },
+    { emoji: 'tv', label: 'Smart TV & devices', left: 83, top: 76 },
+  ];
+  return (
+    <figure
+      data-a
+      className="relative mt-7 aspect-[16/10] w-full max-w-[min(100%,30rem,calc(34vh*1.6))] rounded-[1.75rem] border-2 border-dashed border-emerald-500 bg-emerald-50/80 short:mt-4"
+    >
+      <figcaption className="absolute -top-3.5 left-5 z-10 inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1 text-[0.8rem] font-bold text-white shadow">
+        <ShieldCheck aria-hidden="true" className="h-4 w-4" />
+        Protected network
+      </figcaption>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full"
+      >
+        {devices.map((device) => (
+          <line
+            key={device.label}
+            x1="50"
+            y1="46"
+            x2={device.left}
+            y2={device.top}
+            stroke="rgb(16 185 129 / 0.75)"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            className={styles.flow}
+          />
+        ))}
+      </svg>
+      <div
+        aria-hidden="true"
+        className="absolute left-1/2 top-[46%] flex w-[30%] -translate-x-1/2 -translate-y-1/2 flex-col items-center"
+      >
+        <div className="relative w-[78%]">
+          <Emoji name="house" className="w-full drop-shadow-[0_12px_18px_rgb(15_23_42/0.2)]" />
+          <Emoji name="shield" className="absolute -bottom-[6%] -right-[16%] w-[48%]" />
+        </div>
+        <span className="mt-1 whitespace-nowrap rounded-full bg-white px-2.5 py-0.5 text-[0.78rem] font-bold text-slate-900 shadow-sm">
+          Your home network
+        </span>
+      </div>
+      <ul aria-label="Covered on your network">
+        {devices.map((device) => (
+          <li
+            key={device.label}
+            className="absolute flex w-[7rem] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1 text-center"
+            style={{ left: `${device.left}%`, top: `${device.top}%` }}
+          >
+            <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-[0_10px_20px_-12px_rgb(15_23_42/0.5)] short:h-10 short:w-10">
+              <Emoji name={device.emoji} className="h-9 w-9 short:h-7 short:w-7" />
+              <span className="absolute -bottom-1.5 -right-1.5">
+                <Tick className="h-5 w-5 ring-2 ring-white" />
+              </span>
+            </span>
+            <span className="text-[0.78rem] font-bold leading-tight text-slate-900">
+              {device.label}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </figure>
+  );
+}
+
+/** Slide 5 when network protection is on: the whole network, not one computer. */
+function NetworkProtectionSlide({
+  section,
+  report,
+}: {
+  section: ReportSection;
+  report: ServiceReport;
+}) {
   const items = shownItems(section, report);
   return (
     <Frame>
-      <div className="grid w-full items-center gap-10 lg:grid-cols-[0.9fr_1.3fr] lg:gap-12">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
+        <div>
+          <Eyebrow tone="good">{section.eyebrow}</Eyebrow>
+          <h2 data-a className={deckType.h2}>
+            Your protection is on — <Spectrum>for your whole network.</Spectrum>
+          </h2>
+          <p data-a className={cn(deckType.lead, 'short:mt-3')}>
+            Not just this computer: your Wi-Fi network and the devices connected to it are covered
+            too.
+          </p>
+          <NetworkVisual />
+        </div>
+        <div>
+          <ul aria-label={section.eyebrow} className="grid gap-3 sm:grid-cols-2">
+            {items.map((item) => (
+              <ItemCard key={item.id} item={item} status={report.statuses[item.id] ?? 'skip'} />
+            ))}
+          </ul>
+          <TallyLine report={report} items={items} />
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+function SectionSlide({ section, report }: { section: ReportSection; report: ServiceReport }) {
+  if (section.id === 'protection' && networkProtected(report)) {
+    return <NetworkProtectionSlide section={section} report={report} />;
+  }
+  const items = shownItems(section, report);
+  return (
+    <Frame>
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[0.9fr_1.3fr] lg:gap-12">
         <div>
           <Eyebrow tone="good">{section.eyebrow}</Eyebrow>
           <h2 data-a className={deckType.h2}>
@@ -400,7 +514,7 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
   ];
   return (
     <Frame>
-      <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
         <div>
           <Eyebrow tone="good">Your coverage</Eyebrow>
           <h2 data-a className={deckType.h2}>
@@ -420,10 +534,10 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
           ) : null}
         </div>
 
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <div data-a>
             {plan ? (
-              <Highlighted innerClassName="p-6 short:py-4">
+              <Highlighted innerClassName="p-4 sm:p-6 short:py-4">
                 <div className="flex items-center gap-4">
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
                     <Emoji name={plan.emoji} className="h-12 w-12" />
@@ -457,7 +571,7 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
                 </p>
               </Highlighted>
             ) : (
-              <Highlighted innerClassName="p-6 short:py-4">
+              <Highlighted innerClassName="p-4 sm:p-6 short:py-4">
                 <div className="flex items-center gap-4">
                   <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
                     <Emoji name="shield" className="h-12 w-12" />
@@ -494,7 +608,7 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
                     <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
                   </span>
                   <span className="sr-only">{label}: </span>
-                  {value}
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
                 </li>
               ))}
             </ul>
@@ -520,7 +634,7 @@ function ThankYouSlide({ report }: { report: ServiceReport }) {
   const firstName = report.customerName.trim().split(/\s+/)[0] ?? '';
   return (
     <Frame>
-      <div className="grid w-full items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
         <div>
           <Eyebrow tone="good">Thank you</Eyebrow>
           <h2 data-a className={deckType.h2}>
@@ -544,7 +658,7 @@ function ThankYouSlide({ report }: { report: ServiceReport }) {
             ))}
           </ul>
         </div>
-        <div className="grid gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           {report.notes.trim() ? (
             <figure data-a className={cn(card, 'p-6')}>
               <figcaption className="text-[0.8rem] font-bold uppercase tracking-[0.12em] text-blue-700">
@@ -555,14 +669,61 @@ function ThankYouSlide({ report }: { report: ServiceReport }) {
               </p>
             </figure>
           ) : null}
-          <div data-a className="flex flex-col items-center">
-            <Emoji
-              name="trophy"
-              className="w-[min(45%,24vh)] drop-shadow-[0_18px_24px_rgb(15_23_42/0.18)]"
-            />
-            <p className="mt-3 text-center text-[1.05rem] font-bold text-slate-800">
-              {deckBrand.full} · {company.email}
-              {report.supportPhone ? ` · ${report.supportPhone}` : ''}
+          <div data-a className={cn(card, 'p-4 sm:p-6 short:py-4')}>
+            <h3 className="flex items-center gap-3 font-display text-[1.3rem] font-extrabold text-slate-900">
+              <Emoji name="telephone" className="h-9 w-9" />
+              Toll-Free Support Numbers
+            </h3>
+            <ul className="mt-3 grid gap-2">
+              {supportNumbers
+                .filter((number) => isTollFree(number.display))
+                .map((number) => (
+                  <li key={number.tel}>
+                    <a
+                      href={`tel:${number.tel}`}
+                      className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-4 short:py-1.5"
+                    >
+                      <span className="whitespace-nowrap font-display text-[1.25rem] font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-[1.5rem] short:text-[1.3rem]">
+                        {number.display}
+                      </span>
+                      <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-700 px-2.5 py-0.5 text-[0.72rem] font-bold uppercase tracking-wide text-white">
+                        Toll-free
+                      </span>
+                    </a>
+                  </li>
+                ))}
+            </ul>
+            {supportNumbers.some((number) => !isTollFree(number.display)) ? (
+              <>
+                <p className="mt-3 text-[0.8rem] font-bold uppercase tracking-[0.1em] text-slate-600">
+                  Also available
+                </p>
+                <ul className="mt-1.5 grid gap-2">
+                  {supportNumbers
+                    .filter((number) => !isTollFree(number.display))
+                    .map((number) => (
+                      <li key={number.tel}>
+                        <a
+                          href={`tel:${number.tel}`}
+                          className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 short:py-1.5"
+                        >
+                          <span className="whitespace-nowrap font-display text-[1.25rem] font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-[1.5rem] short:text-[1.3rem]">
+                            {number.display}
+                          </span>
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </>
+            ) : null}
+            <p className="mt-3 break-words text-[0.98rem] font-semibold text-slate-700">
+              Or email <span className="font-bold text-slate-900">{company.email}</span>
+              {report.supportPhone ? (
+                <>
+                  {' '}
+                  · <span className="font-bold text-slate-900">{report.supportPhone}</span>
+                </>
+              ) : null}
             </p>
           </div>
         </div>

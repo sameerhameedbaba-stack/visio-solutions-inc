@@ -84,8 +84,10 @@ describe('summary deck pictures', () => {
     expect(readdirSync(dir)).toContain('LICENSE.txt');
   });
 
-  it('uses every listed picture somewhere in the slides', () => {
-    const slides = readFileSync(join(root, 'src', 'components', 'summary', 'slides.tsx'), 'utf8');
+  it('uses every listed picture somewhere in the two decks', () => {
+    const slides = ['summary', 'report']
+      .map((deck) => readFileSync(join(root, 'src', 'components', deck, 'slides.tsx'), 'utf8'))
+      .join('\n');
     for (const name of emojiNames) {
       expect(slides, name).toMatch(new RegExp(`['"]${name}['"]`));
     }

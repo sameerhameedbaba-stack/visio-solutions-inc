@@ -112,6 +112,11 @@ export function Emoji({
 
 export const emojiNames = [
   'antenna',
+  'desktop',
+  'house',
+  'phone',
+  'telephone',
+  'tv',
   'bubbles',
   'bug',
   'broom',

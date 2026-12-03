@@ -78,6 +78,41 @@ test.describe('report deck on the website', () => {
     expect(text).not.toMatch(/promised|summary/i);
   });
 
+  test('the last slide lists the support numbers, toll-free ones marked', async ({ page }) => {
+    await page.keyboard.press('End');
+    const last = page.locator(activeSlide);
+    await expect(last).toContainText('Toll-Free Support Numbers');
+    for (const number of ['1-866-666-6156', '1-800-482-6528', '1-805-666-2614']) {
+      await expect(last.getByRole('link', { name: new RegExp(number) })).toBeVisible();
+    }
+    await expect(last.getByRole('link', { name: /1-866-666-6156/ })).toContainText('Toll-free');
+    await expect(last.getByRole('link', { name: /1-800-482-6528/ })).toContainText('Toll-free');
+    await expect(last.getByRole('link', { name: /1-805-666-2614/ })).not.toContainText('Toll-free');
+    await expect(last.getByRole('link', { name: /1-866-666-6156/ })).toHaveAttribute(
+      'href',
+      'tel:+18666666156',
+    );
+  });
+
+  test('the protection slide shows the whole network, not just the computer', async ({ page }) => {
+    await page.goto(`${deck}#s5`);
+    await waitForDeck(page);
+    const slide = page.locator(activeSlide);
+    await expect(slide).toContainText('for your whole network');
+    await expect(slide).toContainText('Protected network');
+    for (const device of ['This computer', 'Other computers', 'Phones & tablets']) {
+      await expect(slide).toContainText(device);
+    }
+
+    // Without any network-level protection recorded, it does not claim the network.
+    await openChecklist(page);
+    for (const id of ['firewall', 'sonicwall', 'cisco']) await mark(page, id, 'skip');
+    await backToPresentation(page);
+    await page.goto(`${deck}#s5`);
+    await waitForDeck(page);
+    await expect(page.locator(activeSlide)).not.toContainText('Protected network');
+  });
+
   test('the technician can change items, and the slides follow', async ({ page }) => {
     await openChecklist(page);
     await page.getByLabel('Customer name').fill('Jane Smith');

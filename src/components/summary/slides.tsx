@@ -409,7 +409,7 @@ function RepairVisual() {
           <At key={name} as="li" left={left} top={top}>
             <div
               data-a
-              className="flex w-[8.6rem] flex-col items-center gap-1 rounded-2xl border-2 border-red-200 bg-white px-3 py-2.5 text-center shadow-[0_16px_30px_-20px_rgb(220_38_38/0.6)]"
+              className="flex w-[6.4rem] flex-col items-center gap-1 rounded-2xl border-2 border-red-200 bg-white px-2 py-2 text-center shadow-[0_16px_30px_-20px_rgb(220_38_38/0.6)] sm:w-[8.6rem] sm:px-3 sm:py-2.5"
             >
               <Emoji name={emoji} className="h-10 w-10" />
               <span className="text-[0.95rem] font-bold leading-tight text-slate-900">{name}</span>

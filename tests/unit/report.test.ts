@@ -7,11 +7,14 @@ import {
   emptyReport,
   environmentAreas,
   formatLongDate,
+  isTollFree,
+  networkProtected,
   reportSections,
   sanitizeReport,
   standardReport,
   shownItems,
   statusOptions,
+  supportNumbers,
   tally,
   toIsoDate,
   type ServiceReport,
@@ -160,5 +163,34 @@ describe('saved reports', () => {
   it('keeps line breaks in notes but strips other control characters', () => {
     const report = sanitizeReport({ notes: 'Line one\nLine two\u0007' }, today);
     expect(report.notes).toBe('Line one\nLine two');
+  });
+});
+
+describe('support numbers', () => {
+  it('lists the three numbers in order', () => {
+    expect(supportNumbers.map((number) => number.display)).toEqual([
+      '1-866-666-6156',
+      '1-800-482-6528',
+      '1-805-666-2614',
+    ]);
+    for (const number of supportNumbers) {
+      expect(number.tel).toBe(`+${number.display.replace(/\D/g, '')}`);
+    }
+  });
+
+  it('only calls 800/833/844/855/866/877/888 numbers toll-free', () => {
+    expect(isTollFree('1-866-666-6156')).toBe(true);
+    expect(isTollFree('1-800-482-6528')).toBe(true);
+    expect(isTollFree('1-805-666-2614')).toBe(false);
+    expect(isTollFree('(888) 555-0100')).toBe(true);
+  });
+});
+
+describe('whole-network protection', () => {
+  it('is shown only when a network-level protection was done or checked', () => {
+    expect(networkProtected(standardReport(today))).toBe(true);
+    expect(networkProtected(emptyReport(today))).toBe(false);
+    expect(networkProtected(reportWith({ cisco: 'clear' }))).toBe(true);
+    expect(networkProtected(reportWith({ firewall: 'pending' }))).toBe(false);
   });
 });

@@ -494,5 +494,35 @@ export function areaStatus(
   return 'none';
 }
 
+/* -------------------------------------------------------------------------- */
+/* Support numbers and network protection                                      */
+/* -------------------------------------------------------------------------- */
+
+/** Support phone numbers shown on the last slide, in the order given. */
+export const supportNumbers: { display: string; tel: string }[] = [
+  { display: '1-866-666-6156', tel: '+18666666156' },
+  { display: '1-800-482-6528', tel: '+18004826528' },
+  { display: '1-805-666-2614', tel: '+18056662614' },
+];
+
+/** North American toll-free codes. Anything else (e.g. 805) is a normal line. */
+const tollFreeCodes = new Set(['800', '833', '844', '855', '866', '877', '888']);
+
+export function isTollFree(number: string): boolean {
+  const digits = number.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  return tollFreeCodes.has(digits.slice(0, 3));
+}
+
+/** Items that protect the whole home network rather than one computer. */
+export const networkItemIds = ['firewall', 'sonicwall', 'cisco'];
+
+/** True when network-level protection was done or checked for this customer. */
+export function networkProtected(report: ServiceReport): boolean {
+  return networkItemIds.some((id) => {
+    const status = report.statuses[id] ?? 'skip';
+    return status === 'done' || status === 'clear';
+  });
+}
+
 /** localStorage key; the report never leaves this browser. */
 export const reportStorageKey = 'visio-service-report-v1';
