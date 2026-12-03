@@ -26,6 +26,13 @@ async function mark(page: Page, itemId: string, status: 'done' | 'clear' | 'pend
   await expect(page.locator(`input[name="status-${itemId}"][value="${status}"]`)).toBeChecked();
 }
 
+/** The "Staying safe" slide: second to last. */
+async function goToStaySafe(page: Page) {
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /: Stay protected$/);
+}
+
 async function openChecklist(page: Page) {
   await page.getByRole('button', { name: 'Edit report' }).click();
   await expect(page.getByLabel('Customer name')).toBeVisible();
@@ -61,7 +68,7 @@ test.describe('report deck on the website', () => {
     await expect(page).toHaveTitle(/Your service report/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await expect(page.getByLabel('Customer name')).toHaveCount(0);
-    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^1 of 8: /);
+    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^1 of 9: /);
     await expect(page.getByRole('heading', { name: /what we took care of/i })).toBeVisible();
   });
 
@@ -74,16 +81,19 @@ test.describe('report deck on the website', () => {
     await expect(threats).toContainText('Scanned and cleaned');
     await expect(threats).not.toContainText(/found/i);
     await page.keyboard.press('End');
-    await expect(page.locator(activeSlide)).toContainText('Thank you');
+    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^9 of 9: Thank you$/);
+    await expect(page.locator(activeSlide)).toContainText(
+      'Thank you for choosing Visio Solutions.',
+    );
     // No slide points back to the sales deck.
     const text = await page.locator('[data-deck]').evaluate((node) => node.textContent ?? '');
     expect(text).not.toMatch(/promised|summary/i);
   });
 
-  test('the last slide lists the three support numbers under the toll-free heading', async ({
+  test('the staying-safe slide lists the three support numbers under the toll-free heading', async ({
     page,
   }) => {
-    await page.keyboard.press('End');
+    await goToStaySafe(page);
     const last = page.locator(activeSlide);
     await expect(last).toContainText('Toll-Free Support Numbers');
     for (const number of ['1-866-666-6156', '1-800-482-6528', '1-805-666-2614']) {
@@ -95,8 +105,10 @@ test.describe('report deck on the website', () => {
     );
   });
 
-  test('the last slide carries the security notice and the monthly check-up', async ({ page }) => {
-    await page.keyboard.press('End');
+  test('the staying-safe slide carries the security notice and the monthly check-up', async ({
+    page,
+  }) => {
+    await goToStaySafe(page);
     const last = page.locator(activeSlide);
     await expect(last).toContainText('Very important');
     await expect(last).toContainText('Call us once a month for a check-up.');
@@ -114,10 +126,25 @@ test.describe('report deck on the website', () => {
     await openChecklist(page);
     await page.getByLabel('Customer security code').fill('VS-48217');
     await backToPresentation(page);
-    await page.keyboard.press('End');
+    await goToStaySafe(page);
     await expect(
       page.locator(activeSlide).getByRole('region', { name: 'Important Security Notice' }),
     ).toContainText('VS-48217');
+  });
+
+  test('the deck ends on a thank-you slide, with the customer name when recorded', async ({
+    page,
+  }) => {
+    await openChecklist(page);
+    await page.getByLabel('Customer name').fill('Jane Smith');
+    await backToPresentation(page);
+    await page.keyboard.press('End');
+    const last = page.locator(activeSlide);
+    await expect(last).toHaveAttribute('aria-label', /^9 of 9: Thank you$/);
+    await expect(last).toContainText('Thank you, Jane, for choosing Visio Solutions.');
+    await expect(last).toContainText('We’re here whenever you need us.');
+    await expect(last).toContainText('1-866-666-6156');
+    await expect(page.getByRole('button', { name: 'Next slide' })).toBeDisabled();
   });
 
   test('the cover lists the areas taken care of, not a bare number', async ({ page }) => {
@@ -251,7 +278,7 @@ test.describe('report folder on its own', () => {
 
     await page.goto(`${folderUrl}index.html`);
     await waitForDeck(page);
-    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^1 of 8: /);
+    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^1 of 9: /);
     await page.getByRole('button', { name: 'Next slide' }).click();
     await expect(page.locator(activeSlide)).toContainText('Scanned and cleaned');
     await openChecklist(page);

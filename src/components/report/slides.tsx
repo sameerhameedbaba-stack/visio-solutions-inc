@@ -643,19 +643,17 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
   );
 }
 
-/* ---- 8. Thank you --------------------------------------------------------- */
+/* ---- 8. Staying safe ----------------------------------------------------- */
 
-function ThankYouSlide({ report }: { report: ServiceReport }) {
-  const firstName = report.customerName.trim().split(/\s+/)[0] ?? '';
+function StayingSafeSlide({ report }: { report: ServiceReport }) {
   const code = report.securityCode.trim();
   return (
     <Frame>
       <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
         <div className="min-w-0">
-          <Eyebrow tone="good">Thank you</Eyebrow>
+          <Eyebrow>Stay protected</Eyebrow>
           <h2 data-a className={deckType.h2}>
-            Thank you{firstName ? `, ${firstName}` : ''}.{' '}
-            <Spectrum>We’re here whenever you need us.</Spectrum>
+            Staying safe, <Spectrum>staying in touch.</Spectrum>
           </h2>
 
           <div
@@ -762,6 +760,46 @@ function ThankYouSlide({ report }: { report: ServiceReport }) {
   );
 }
 
+/* ---- 9. Thank you --------------------------------------------------------- */
+
+function ThankYouSlide({ report }: { report: ServiceReport }) {
+  const firstName = report.customerName.trim().split(/\s+/)[0] ?? '';
+  const firstNumber = supportNumbers[0]?.display;
+  return (
+    <Frame>
+      <div className="flex w-full flex-col items-center text-center">
+        <div data-a aria-hidden="true" className="w-[min(34vw,22vh,11rem)]">
+          <div className={styles.float}>
+            <Emoji
+              name="handshake"
+              className="w-full drop-shadow-[0_20px_30px_rgb(15_23_42/0.18)]"
+            />
+          </div>
+        </div>
+        <h2 data-a className={cn(deckType.h1, 'mx-auto max-w-[52rem]')}>
+          Thank you{firstName ? `, ${firstName},` : ''}{' '}
+          <Spectrum>for choosing Visio Solutions.</Spectrum>
+        </h2>
+        <p data-a className={cn(deckType.lead, 'mx-auto max-w-[40rem]')}>
+          We’re here whenever you need us.
+        </p>
+        <p
+          data-a
+          className="mt-7 inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-200 bg-white px-5 py-2.5 text-[1rem] font-bold text-slate-800 shadow-sm short:mt-5"
+        >
+          {firstNumber ? (
+            <span className="inline-flex items-center gap-2 whitespace-nowrap">
+              <Phone aria-hidden="true" className="h-4 w-4 text-emerald-700" />
+              {firstNumber}
+            </span>
+          ) : null}
+          <span className="break-all">{company.email}</span>
+        </p>
+      </div>
+    </Frame>
+  );
+}
+
 /* ---- Assembling the deck -------------------------------------------------- */
 
 const sectionGlow: Record<string, readonly [string, string, string]> = {
@@ -825,9 +863,16 @@ export function buildReportSlides(report: ServiceReport): DeckSlide[] {
       render: () => <CoverageSlide report={report} />,
     },
     {
+      id: 'stay-safe',
+      label: 'Stay protected',
+      note: 'Stress the monthly check-up call. Read the security notice together and make sure they know their security code. Then read any technician notes.',
+      glow: ['#F59E0B', '#DC2626', '#2563EB'],
+      render: () => <StayingSafeSlide report={report} />,
+    },
+    {
       id: 'thanks',
       label: 'Thank you',
-      note: 'Stress the monthly check-up call. Read the security notice together and make sure they know their security code. Then read any technician notes and ask if they have questions.',
+      note: 'Thank them, ask if they have any questions, and remind them to call once a month.',
       glow: ['#DB2777', '#7C3AED', '#2563EB'],
       render: () => <ThankYouSlide report={report} />,
     },

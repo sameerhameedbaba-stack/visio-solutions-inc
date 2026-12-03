@@ -113,6 +113,7 @@ export function Emoji({
 export const emojiNames = [
   'antenna',
   'desktop',
+  'handshake',
   'house',
   'phone',
   'telephone',
