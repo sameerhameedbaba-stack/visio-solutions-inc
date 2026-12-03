@@ -6,7 +6,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /*
  * The /summary deck is a self-contained folder (public/summary, built by
- * scripts/build-summary.mjs). These tests cover it on the website and, just as
+ * scripts/build-decks.mjs). These tests cover it on the website and, just as
  * importantly, opened on its own from disk.
  */
 

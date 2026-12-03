@@ -4,9 +4,9 @@
   "private": true,
   "description": "Public marketing website for Visio Solutions Inc.",
   "scripts": {
-    "dev": "npm run build:summary && next dev",
-    "build": "npm run build:summary && next build",
-    "build:summary": "node scripts/build-summary.mjs",
+    "dev": "npm run build:decks && next dev",
+    "build": "npm run build:decks && next build",
+    "build:decks": "node scripts/build-decks.mjs",
     "build:static": "node scripts/build-static.mjs",
     "start": "next start",
     "lint": "next lint",

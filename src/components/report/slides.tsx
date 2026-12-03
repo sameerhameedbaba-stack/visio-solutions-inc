@@ -1,0 +1,647 @@
+import {
+  BrickWall,
+  Clock3,
+  Mail,
+  MailCheck,
+  Phone,
+  Router,
+  Search,
+  type LucideIcon,
+} from 'lucide-react';
+import { company } from '@/content/company';
+import { deckBrand } from '@/content/summary';
+import {
+  areaStatus,
+  coverageUntil,
+  environmentAreas,
+  formatLongDate,
+  planById,
+  reportSections,
+  shownItems,
+  tally,
+  type ItemIcon,
+  type ItemStatus,
+  type ReportItem,
+  type ReportSection,
+  type ServiceReport,
+} from '@/content/report';
+import type { DeckSlide } from '@/components/deck/DeckShell';
+import {
+  Emoji,
+  Eyebrow,
+  Highlighted,
+  IconTile,
+  Spectrum,
+  Tick,
+  card,
+  deckType,
+  type EmojiName,
+} from '@/components/deck/parts';
+import styles from '@/components/deck/deck.module.css';
+import { cn } from '@/lib/utils';
+
+/*
+ * Slides of the /report post-sales deck, built from the technician's report.
+ * Each section slide answers one promise from the /summary deck and lists only
+ * the items recorded for this customer, each with an honest status in words.
+ */
+
+const icons: Record<ItemIcon, { icon: LucideIcon; gradient: string }> = {
+  firewall: { icon: BrickWall, gradient: 'from-indigo-500 to-indigo-700' },
+  router: { icon: Router, gradient: 'from-pink-500 to-fuchsia-700' },
+  'mail-shield': { icon: MailCheck, gradient: 'from-blue-500 to-blue-700' },
+};
+
+function Frame({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="mx-auto flex min-h-full w-full max-w-[1240px] items-center px-5 py-7 sm:px-8 lg:px-12 short:py-4">
+      {children}
+    </div>
+  );
+}
+
+/* ---- Small pieces --------------------------------------------------------- */
+
+/** Status in words, with an icon and colour that agree with it. */
+export function StatusPill({ status, item }: { status: ItemStatus; item: ReportItem }) {
+  if (status === 'done') {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-0.5 pl-0.5 pr-3 text-[0.9rem] font-bold text-emerald-800">
+        <Tick className="h-5 w-5" />
+        {item.doneText}
+      </span>
+    );
+  }
+  if (status === 'clear') {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-blue-800">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-700 text-white">
+          <Search aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
+        </span>
+        {item.clearText}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-amber-900">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-700 text-white">
+        <Clock3 aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
+      </span>
+      In progress
+    </span>
+  );
+}
+
+function ItemPicture({ item, className }: { item: ReportItem; className?: string }) {
+  if (item.icon) {
+    const { icon, gradient } = icons[item.icon];
+    return (
+      <IconTile
+        icon={icon}
+        gradient={gradient}
+        className={cn('h-12 w-12 rounded-2xl', className)}
+        iconClassName="h-6 w-6"
+      />
+    );
+  }
+  return (
+    <span
+      className={cn(
+        'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50',
+        className,
+      )}
+    >
+      {item.emoji ? <Emoji name={item.emoji} className="h-9 w-9" /> : null}
+    </span>
+  );
+}
+
+function ItemCard({ item, status }: { item: ReportItem; status: ItemStatus }) {
+  return (
+    <li
+      data-a
+      className={cn(
+        card,
+        'flex items-center gap-3.5 px-4 py-3 short:py-2.5',
+        status === 'done' && 'border-emerald-200',
+        status === 'pending' && 'border-amber-200',
+      )}
+    >
+      <ItemPicture item={item} />
+      <div className="min-w-0">
+        <h3 className="text-[1.08rem] font-extrabold leading-tight text-slate-900">{item.label}</h3>
+        <div className="mt-1.5">
+          <StatusPill status={status} item={item} />
+        </div>
+      </div>
+    </li>
+  );
+}
+
+/** The summary-deck promise this slide answers. */
+function PromiseNote({ section }: { section: Pick<ReportSection, 'promise'> }) {
+  return (
+    <figure
+      data-a
+      className="mt-6 max-w-[34rem] rounded-2xl border border-slate-200 bg-white/80 px-5 py-4 short:mt-4 short:py-3"
+    >
+      <figcaption className="text-[0.78rem] font-bold uppercase tracking-[0.12em] text-slate-600">
+        You were promised · {section.promise.slide} of your summary
+      </figcaption>
+      <blockquote className="mt-1.5 font-display text-[1.15rem] font-bold leading-snug text-slate-900">
+        “{section.promise.text}”
+      </blockquote>
+    </figure>
+  );
+}
+
+function TallyLine({ report, items }: { report: ServiceReport; items: ReportItem[] }) {
+  const counts = tally(report, items);
+  const parts = [
+    counts.done ? `${counts.done} done` : '',
+    counts.clear ? `${counts.clear} checked and all clear` : '',
+    counts.pending ? `${counts.pending} in progress` : '',
+  ].filter(Boolean);
+  return (
+    <p data-a className="mt-4 text-[1rem] font-semibold text-slate-700">
+      {parts.join(' · ')}
+    </p>
+  );
+}
+
+/* ---- 1. Cover ------------------------------------------------------------- */
+
+function CoverSlide({ report }: { report: ServiceReport }) {
+  const counts = tally(report);
+  const plan = planById(report.plan);
+  const until = coverageUntil(report.plan, report.serviceDate);
+  const details = [
+    { term: 'Customer', value: report.customerName },
+    { term: 'Device', value: report.device },
+    { term: 'Service date', value: formatLongDate(report.serviceDate) },
+    { term: 'Plan', value: plan?.name ?? '' },
+    { term: 'Covered until', value: until },
+    { term: 'Technician', value: report.technician },
+  ].filter((detail) => detail.value);
+  const stats = [
+    {
+      value: counts.done,
+      label: 'Taken care of',
+      tone: 'text-emerald-800',
+      ring: 'border-emerald-200 bg-emerald-50',
+    },
+    {
+      value: counts.clear,
+      label: 'Checked — all clear',
+      tone: 'text-blue-800',
+      ring: 'border-blue-200 bg-blue-50',
+    },
+    {
+      value: counts.pending,
+      label: 'Still in progress',
+      tone: 'text-amber-900',
+      ring: 'border-amber-300 bg-amber-50',
+    },
+  ].filter((stat) => stat.value > 0);
+  return (
+    <Frame>
+      <div className="grid w-full items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
+        <div>
+          <Eyebrow tone="good">Your service report</Eyebrow>
+          <h2 data-a className={deckType.h1}>
+            Here’s what we took care of <Spectrum>for you.</Spectrum>
+          </h2>
+          <p data-a className={deckType.lead}>
+            Everything here was recorded by your technician. Each slide shows what we promised in
+            your summary — and exactly what was done about it.
+          </p>
+          {details.length ? (
+            <dl
+              data-a
+              className="mt-6 grid max-w-[36rem] grid-cols-1 gap-x-6 gap-y-3 rounded-2xl border border-slate-200 bg-white px-5 py-4 sm:grid-cols-2 short:mt-4 short:py-3"
+            >
+              {details.map(({ term, value }) => (
+                <div key={term}>
+                  <dt className="text-[0.78rem] font-bold uppercase tracking-[0.1em] text-slate-600">
+                    {term}
+                  </dt>
+                  <dd className="text-[1.02rem] font-bold text-slate-900">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+
+        <div className="relative mx-auto flex w-full max-w-[28rem] flex-col items-center">
+          <div aria-hidden="true" className="relative w-[min(60%,30vh)]">
+            <div
+              className={cn(
+                'absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgb(110_231_183/0.55),transparent)]',
+                styles.pulse,
+              )}
+            />
+            <div data-a>
+              <div className={styles.float}>
+                <Emoji
+                  name="shield"
+                  className="w-full drop-shadow-[0_18px_28px_rgb(37_99_235/0.35)]"
+                />
+              </div>
+            </div>
+            <Emoji name="check" className="absolute -bottom-[4%] -right-[6%] w-[38%]" />
+          </div>
+          <ul className="mt-6 grid w-full gap-3 short:mt-4">
+            {stats.map(({ value, label, tone, ring }) => (
+              <li
+                data-a
+                key={label}
+                className={cn(
+                  'flex items-center gap-4 rounded-2xl border px-5 py-3 short:py-2',
+                  ring,
+                )}
+              >
+                <span
+                  className={cn('font-display text-[2.2rem] font-extrabold leading-none', tone)}
+                >
+                  {value}
+                </span>
+                <span className={cn('text-[1.05rem] font-bold', tone)}>{label}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---- 2–5. Section slides -------------------------------------------------- */
+
+function SectionSlide({ section, report }: { section: ReportSection; report: ServiceReport }) {
+  const items = shownItems(section, report);
+  return (
+    <Frame>
+      <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
+        <div>
+          <Eyebrow tone="good">{section.eyebrow}</Eyebrow>
+          <h2 data-a className={deckType.h2}>
+            {section.title[0]} <Spectrum>{section.title[1]}</Spectrum>
+          </h2>
+          <PromiseNote section={section} />
+          <TallyLine report={report} items={items} />
+        </div>
+        <ul
+          aria-label={section.eyebrow}
+          className={cn('grid gap-3', items.length > 3 && 'sm:grid-cols-2')}
+        >
+          {items.map((item) => (
+            <ItemCard key={item.id} item={item} status={report.statuses[item.id] ?? 'skip'} />
+          ))}
+        </ul>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---- 6. The whole environment --------------------------------------------- */
+
+function EnvironmentSlide({ report }: { report: ServiceReport }) {
+  const areas = environmentAreas
+    .map((area) => ({ ...area, status: areaStatus(area, report) }))
+    .filter((area) => area.status !== 'none');
+  return (
+    <Frame>
+      <div className="flex w-full flex-col items-center text-center">
+        <Eyebrow tone="good">The big picture</Eyebrow>
+        <h2 data-a className={deckType.h2}>
+          Your digital life, <Spectrum>looked after as one system.</Spectrum>
+        </h2>
+        <p data-a className={cn(deckType.lead, 'mx-auto max-w-[44rem] short:mt-3')}>
+          You were promised protection for the complete digital environment (slide 4 of your
+          summary). Here is where it now stands.
+        </p>
+        <div className="relative mt-6 w-full max-w-[min(100%,54rem,92vh)] short:mt-3">
+          <div className="relative aspect-[10/7.4] sm:aspect-[10/3.6]">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full overflow-visible"
+            >
+              <defs>
+                <linearGradient id="report-dome-fill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#D1FAE5" stopOpacity="0.95" />
+                  <stop offset="1" stopColor="#ECFDF5" stopOpacity="0.4" />
+                </linearGradient>
+                <linearGradient id="report-dome-stroke" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stopColor="#059669" />
+                  <stop offset="0.5" stopColor="#2563EB" />
+                  <stop offset="1" stopColor="#7C3AED" />
+                </linearGradient>
+              </defs>
+              <path d="M2 100 C2 30 24 2 50 2 C76 2 98 30 98 100 Z" fill="url(#report-dome-fill)" />
+              <path
+                d="M2 100 C2 30 24 2 50 2 C76 2 98 30 98 100"
+                fill="none"
+                stroke="url(#report-dome-stroke)"
+                strokeWidth="3"
+                vectorEffect="non-scaling-stroke"
+              />
+            </svg>
+            <span
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-0.5 rounded bg-slate-300"
+            />
+            <div
+              aria-hidden="true"
+              className="absolute left-1/2 top-[22%] w-[15%] -translate-x-1/2 -translate-y-1/2 sm:w-[9%]"
+            >
+              <div data-a>
+                <Emoji
+                  name="shield"
+                  className="w-full drop-shadow-[0_14px_22px_rgb(5_150_105/0.35)]"
+                />
+              </div>
+            </div>
+            <ul
+              aria-label="Your digital life"
+              className={cn(
+                'absolute inset-x-[7%] bottom-[5%] grid grid-cols-3 gap-y-3 sm:inset-x-[8%]',
+                areas.length > 3 ? 'sm:grid-cols-6' : 'sm:grid-cols-3',
+              )}
+            >
+              {areas.map((area) => (
+                <li data-a key={area.label} className="flex flex-col items-center gap-1.5">
+                  <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-[0_12px_24px_-14px_rgb(15_23_42/0.45)] short:h-12 short:w-12">
+                    <Emoji name={area.emoji} className="h-10 w-10 short:h-9 short:w-9" />
+                    <span className="absolute -bottom-1.5 -right-1.5">
+                      {area.status === 'covered' ? (
+                        <Tick className="h-6 w-6 ring-2 ring-white" />
+                      ) : (
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-amber-700 text-white ring-2 ring-white">
+                          <Clock3 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />
+                        </span>
+                      )}
+                    </span>
+                  </span>
+                  <span className="text-sm font-bold text-slate-900">{area.label}</span>
+                  <span
+                    className={cn(
+                      '-mt-1 text-xs font-bold uppercase tracking-wide',
+                      area.status === 'covered' ? 'text-emerald-700' : 'text-amber-800',
+                    )}
+                  >
+                    {area.status === 'covered' ? 'Covered' : 'In progress'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---- 7. Coverage and support ---------------------------------------------- */
+
+const supportSection = reportSections.find((section) => section.id === 'support');
+
+function CoverageSlide({ report }: { report: ServiceReport }) {
+  const plan = planById(report.plan);
+  const until = coverageUntil(report.plan, report.serviceDate);
+  const supportItems = supportSection ? shownItems(supportSection, report) : [];
+  const contact: { icon: LucideIcon; label: string; value: string }[] = [
+    { icon: Mail, label: 'Email', value: company.email },
+    ...(report.supportPhone ? [{ icon: Phone, label: 'Phone', value: report.supportPhone }] : []),
+  ];
+  return (
+    <Frame>
+      <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
+        <div>
+          <Eyebrow tone="good">Your coverage</Eyebrow>
+          <h2 data-a className={deckType.h2}>
+            Ongoing protection, <Spectrum>not a one-time fix.</Spectrum>
+          </h2>
+          {supportSection ? <PromiseNote section={supportSection} /> : null}
+          {supportItems.length ? (
+            <ul className="mt-5 grid gap-3">
+              {supportItems.map((item) => (
+                <ItemCard key={item.id} item={item} status={report.statuses[item.id] ?? 'skip'} />
+              ))}
+            </ul>
+          ) : null}
+        </div>
+
+        <div className="grid gap-4">
+          <div data-a>
+            {plan ? (
+              <Highlighted innerClassName="p-6 short:py-4">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
+                    <Emoji name={plan.emoji} className="h-12 w-12" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-[1.6rem] font-extrabold leading-tight text-slate-900">
+                      {plan.name}
+                    </h3>
+                    <p className="text-[1.02rem] font-bold text-blue-700">{plan.tagline}</p>
+                  </div>
+                </div>
+                <dl className="mt-5 grid grid-cols-2 gap-4 short:mt-3">
+                  <div>
+                    <dt className="text-[0.78rem] font-bold uppercase tracking-[0.1em] text-slate-600">
+                      Active from
+                    </dt>
+                    <dd className="text-[1.05rem] font-bold text-slate-900">
+                      {formatLongDate(report.serviceDate)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[0.78rem] font-bold uppercase tracking-[0.1em] text-slate-600">
+                      Covered until
+                    </dt>
+                    <dd className="text-[1.05rem] font-bold text-slate-900">{until}</dd>
+                  </div>
+                </dl>
+                <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-[0.95rem] font-bold text-emerald-800 short:mt-3">
+                  <Tick className="h-5 w-5" />
+                  Unlimited support during active coverage
+                </p>
+              </Highlighted>
+            ) : (
+              <div className={cn(card, 'p-6')}>
+                <h3 className="font-display text-xl font-extrabold text-slate-900">
+                  Coverage plan
+                </h3>
+                <p className="mt-1 text-[1rem] font-semibold text-slate-700">
+                  Not recorded on this report — your technician will confirm it with you.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div data-a className={cn(card, 'p-6 short:py-4')}>
+            <h3 className="flex items-center gap-3 font-display text-xl font-extrabold text-slate-900">
+              <Emoji name="headphone" className="h-9 w-9" />
+              How to reach us
+            </h3>
+            <ul className="mt-3 grid gap-2">
+              {contact.map(({ icon: Icon, label, value }) => (
+                <li
+                  key={label}
+                  className="flex items-center gap-3 text-[1.08rem] font-bold text-slate-900"
+                >
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-700">
+                    <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+                  </span>
+                  <span className="sr-only">{label}: </span>
+                  {value}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---- 8. Thank you --------------------------------------------------------- */
+
+const tips: { emoji: EmojiName; text: string }[] = [
+  { emoji: 'sparkles', text: 'Restart and install updates when your computer asks.' },
+  {
+    emoji: 'warning',
+    text: 'Don’t click surprise pop-ups or give anyone remote access — contact us first.',
+  },
+  { emoji: 'headphone', text: 'Something feels off? Reach out any time during your coverage.' },
+];
+
+function ThankYouSlide({ report }: { report: ServiceReport }) {
+  const firstName = report.customerName.trim().split(/\s+/)[0] ?? '';
+  return (
+    <Frame>
+      <div className="grid w-full items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+        <div>
+          <Eyebrow tone="good">Thank you</Eyebrow>
+          <h2 data-a className={deckType.h2}>
+            Thank you{firstName ? `, ${firstName}` : ''}.{' '}
+            <Spectrum>We’re here whenever you need us.</Spectrum>
+          </h2>
+          <h3
+            data-a
+            className="mt-7 text-[0.85rem] font-bold uppercase tracking-[0.12em] text-slate-600 short:mt-5"
+          >
+            Keeping it that way
+          </h3>
+          <ul className="mt-3 space-y-3 short:space-y-2">
+            {tips.map(({ emoji, text }) => (
+              <li data-a key={text} className={cn('flex items-center gap-3', deckType.item)}>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
+                  <Emoji name={emoji} className="h-7 w-7" />
+                </span>
+                {text}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="grid gap-4">
+          {report.notes.trim() ? (
+            <figure data-a className={cn(card, 'p-6')}>
+              <figcaption className="text-[0.8rem] font-bold uppercase tracking-[0.12em] text-blue-700">
+                Notes from your technician{report.technician ? ` · ${report.technician}` : ''}
+              </figcaption>
+              <p className="mt-2 whitespace-pre-line text-[1.05rem] leading-relaxed text-slate-800">
+                {report.notes.trim()}
+              </p>
+            </figure>
+          ) : null}
+          <div data-a className="flex flex-col items-center">
+            <Emoji
+              name="trophy"
+              className="w-[min(45%,24vh)] drop-shadow-[0_18px_24px_rgb(15_23_42/0.18)]"
+            />
+            <p className="mt-3 text-center text-[1.05rem] font-bold text-slate-800">
+              {deckBrand.full} · {company.email}
+              {report.supportPhone ? ` · ${report.supportPhone}` : ''}
+            </p>
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+}
+
+/* ---- Assembling the deck -------------------------------------------------- */
+
+const sectionGlow: Record<string, readonly [string, string, string]> = {
+  threats: ['#10B981', '#2563EB', '#E11D48'],
+  performance: ['#06B6D4', '#10B981', '#2563EB'],
+  entry: ['#2563EB', '#7C3AED', '#06B6D4'],
+  protection: ['#7C3AED', '#2563EB', '#10B981'],
+};
+
+const sectionNotes: Record<string, string> = {
+  threats:
+    'Walk through each item and say what you found. If nothing was found, say so — “checked and all clear” builds trust.',
+  performance:
+    'Show the difference: open something that used to be slow. Mention anything still in progress and when it will finish.',
+  entry:
+    'Connect back to the summary: “We promised every entry point, not just the laptop — here is each one.”',
+  protection:
+    'Name what is now running on their devices. Only the protection listed here is active — do not add anything that is not on this slide.',
+};
+
+/**
+ * The slides for one report. Sections with nothing recorded are left out, so
+ * the customer only sees what was actually done for them.
+ */
+export function buildReportSlides(report: ServiceReport): DeckSlide[] {
+  const slides: DeckSlide[] = [
+    {
+      id: 'cover',
+      label: 'Your service report',
+      note: 'Greet them by name, confirm the device and the plan, then explain that each slide shows a promise from the summary and what was done about it.',
+      glow: ['#10B981', '#2563EB', '#7C3AED'],
+      render: () => <CoverSlide report={report} />,
+    },
+  ];
+  for (const section of reportSections) {
+    if (section.id === 'support') continue;
+    if (!shownItems(section, report).length) continue;
+    slides.push({
+      id: section.id,
+      label: section.eyebrow,
+      note: sectionNotes[section.id] ?? '',
+      glow: sectionGlow[section.id] ?? ['#2563EB', '#7C3AED', '#10B981'],
+      render: () => <SectionSlide section={section} report={report} />,
+    });
+  }
+  if (environmentAreas.some((area) => areaStatus(area, report) !== 'none')) {
+    slides.push({
+      id: 'environment',
+      label: 'The big picture',
+      note: 'Tie it together: the computer and everything around it. Anything marked “In progress” — say what happens next.',
+      glow: ['#10B981', '#7C3AED', '#2563EB'],
+      render: () => <EnvironmentSlide report={report} />,
+    });
+  }
+  slides.push(
+    {
+      id: 'coverage',
+      label: 'Your coverage',
+      note: 'Confirm the plan and the dates, and make sure they know how to reach support.',
+      glow: ['#2563EB', '#10B981', '#DB2777'],
+      render: () => <CoverageSlide report={report} />,
+    },
+    {
+      id: 'thanks',
+      label: 'Thank you',
+      note: 'Read the technician notes aloud, go through the three tips, and ask if they have any questions.',
+      glow: ['#DB2777', '#7C3AED', '#2563EB'],
+      render: () => <ThankYouSlide report={report} />,
+    },
+  );
+  return slides;
+}

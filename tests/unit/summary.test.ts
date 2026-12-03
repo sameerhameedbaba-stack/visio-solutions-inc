@@ -3,19 +3,21 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { deckBrand, deckSlides, slideIndexFromHash } from '@/content/summary';
 import sitemap from '@/app/sitemap';
-import { emojiNames } from '@/components/summary/parts';
+import { emojiNames } from '@/components/deck/parts';
 
 const root = join(__dirname, '..', '..');
 
 /** Every source file that makes up the /summary deck. */
 function deckSources(): { file: string; text: string }[] {
-  const dirs = [join(root, 'src', 'components', 'summary'), join(root, 'scripts', 'summary')];
+  const dirs = ['summary', 'report', 'deck']
+    .map((name) => join(root, 'src', 'components', name))
+    .concat(join(root, 'scripts', 'decks'));
   const files = dirs.flatMap((dir) =>
     readdirSync(dir, { withFileTypes: true })
       .filter((entry) => entry.isFile())
       .map((entry) => join(dir, entry.name)),
   );
-  files.push(join(root, 'src', 'content', 'summary.ts'));
+  files.push(join(root, 'src', 'content', 'summary.ts'), join(root, 'src', 'content', 'report.ts'));
   return files.map((file) => ({ file, text: readFileSync(file, 'utf8') }));
 }
 
@@ -66,17 +68,17 @@ describe('summary deck placement', () => {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
       scripts: Record<string, string>;
     };
-    expect(pkg.scripts.build).toContain('build:summary');
-    expect(pkg.scripts.dev).toContain('build:summary');
+    expect(pkg.scripts.build).toContain('build:decks');
+    expect(pkg.scripts.dev).toContain('build:decks');
     expect(readFileSync(join(root, 'scripts', 'build-static.mjs'), 'utf8')).toContain(
-      'scripts/build-summary.mjs',
+      'scripts/build-decks.mjs',
     );
   });
 });
 
 describe('summary deck pictures', () => {
   it('ships a picture for every name the slides can ask for, and nothing unused', () => {
-    const dir = join(root, 'scripts', 'summary', 'emoji');
+    const dir = join(root, 'scripts', 'decks', 'emoji');
     const files = readdirSync(dir).filter((name) => name.endsWith('.png'));
     expect(files.sort()).toEqual(emojiNames.map((name) => `${name}.png`).sort());
     expect(readdirSync(dir)).toContain('LICENSE.txt');

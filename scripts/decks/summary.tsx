@@ -1,5 +1,5 @@
 /**
- * Entry point of the standalone /summary deck (see scripts/build-summary.mjs).
+ * Entry point of the standalone /summary deck (see scripts/build-decks.mjs).
  * Bundled into summary/deck.js, a plain script that also runs when the page is
  * opened straight from disk.
  */

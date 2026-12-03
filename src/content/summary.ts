@@ -6,6 +6,8 @@
  * the colours the background shifts to on that slide.
  */
 
+import { slideIndexFromHash as slideIndexFromHashFor } from '@/lib/deck-hash';
+
 export const deckBrand = {
   /** Short name used in running copy ("Visio protects every entry point"). */
   short: 'Visio',
@@ -31,10 +33,7 @@ export interface DeckSlide {
 
 /** Slide index for a URL hash: "#s3" → 2. Anything that is not a slide → null. */
 export function slideIndexFromHash(hash: string): number | null {
-  const match = /^#s(\d{1,2})$/i.exec(hash);
-  if (!match) return null;
-  const index = Number(match[1]) - 1;
-  return index >= 0 && index < deckSlides.length ? index : null;
+  return slideIndexFromHashFor(hash, deckSlides.length);
 }
 
 export const deckSlides: readonly DeckSlide[] = [

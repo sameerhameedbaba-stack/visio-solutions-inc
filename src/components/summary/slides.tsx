@@ -37,8 +37,8 @@ import {
   card,
   deckType,
   type EmojiName,
-} from './parts';
-import styles from './deck.module.css';
+} from '@/components/deck/parts';
+import styles from '@/components/deck/deck.module.css';
 
 /*
  * The ten slides of the /summary deck (bright theme), in order. Elements marked

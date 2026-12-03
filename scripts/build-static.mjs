@@ -147,12 +147,12 @@ function restoreApi() {
   }
 }
 
-// The /summary deck is a self-contained folder in public/, built first so the
-// export copies it into out/summary/.
-const summary = spawnSync('node', ['scripts/build-summary.mjs'], { cwd: root, stdio: 'inherit' });
-if (summary.status !== 0) {
-  console.error('✗ The /summary deck failed to build.');
-  process.exit(summary.status ?? 1);
+// The /summary and /report decks are self-contained folders in public/, built
+// first so the export copies them into out/summary/ and out/report/.
+const decks = spawnSync('node', ['scripts/build-decks.mjs'], { cwd: root, stdio: 'inherit' });
+if (decks.status !== 0) {
+  console.error('✗ The presentation decks failed to build.');
+  process.exit(decks.status ?? 1);
 }
 
 console.log('▶ Building static export…');
