@@ -7,7 +7,6 @@ import {
   emptyReport,
   environmentAreas,
   formatLongDate,
-  isTollFree,
   networkProtected,
   reportSections,
   sanitizeReport,
@@ -155,6 +154,13 @@ describe('saved reports', () => {
     expect('injected' in report).toBe(false);
   });
 
+  it('keeps a security code, bounded and without control characters', () => {
+    const report = sanitizeReport({ securityCode: 'VS-48217\u0000' }, today);
+    expect(report.securityCode).toBe('VS-48217');
+    expect(sanitizeReport({ securityCode: 'x'.repeat(100) }, today).securityCode).toHaveLength(40);
+    expect(emptyReport(today).securityCode).toBe('');
+  });
+
   it('starts fresh from anything that is not a report', () => {
     expect(sanitizeReport(null, today)).toEqual(emptyReport(today));
     expect(sanitizeReport('nonsense', today)).toEqual(emptyReport(today));
@@ -176,13 +182,6 @@ describe('support numbers', () => {
     for (const number of supportNumbers) {
       expect(number.tel).toBe(`+${number.display.replace(/\D/g, '')}`);
     }
-  });
-
-  it('only calls 800/833/844/855/866/877/888 numbers toll-free', () => {
-    expect(isTollFree('1-866-666-6156')).toBe(true);
-    expect(isTollFree('1-800-482-6528')).toBe(true);
-    expect(isTollFree('1-805-666-2614')).toBe(false);
-    expect(isTollFree('(888) 555-0100')).toBe(true);
   });
 });
 

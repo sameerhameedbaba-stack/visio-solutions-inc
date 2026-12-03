@@ -68,7 +68,9 @@ test.describe('report deck on the website', () => {
   test('shows the standard service as done, slide by slide', async ({ page }) => {
     await page.getByRole('button', { name: 'Next slide' }).click();
     const threats = page.locator(activeSlide);
-    await expect(threats).toContainText('Here is what we checked and cleaned on your computer.');
+    await expect(threats).toContainText('We checked and cleaned your computer.');
+    await expect(threats).toContainText('Everything on this slide is taken care of.');
+    await expect(threats).not.toContainText(/\d+ done/);
     await expect(threats).toContainText('Scanned and cleaned');
     await expect(threats).not.toContainText(/found/i);
     await page.keyboard.press('End');
@@ -78,20 +80,59 @@ test.describe('report deck on the website', () => {
     expect(text).not.toMatch(/promised|summary/i);
   });
 
-  test('the last slide lists the support numbers, toll-free ones marked', async ({ page }) => {
+  test('the last slide lists the three support numbers under the toll-free heading', async ({
+    page,
+  }) => {
     await page.keyboard.press('End');
     const last = page.locator(activeSlide);
     await expect(last).toContainText('Toll-Free Support Numbers');
     for (const number of ['1-866-666-6156', '1-800-482-6528', '1-805-666-2614']) {
       await expect(last.getByRole('link', { name: new RegExp(number) })).toBeVisible();
     }
-    await expect(last.getByRole('link', { name: /1-866-666-6156/ })).toContainText('Toll-free');
-    await expect(last.getByRole('link', { name: /1-800-482-6528/ })).toContainText('Toll-free');
-    await expect(last.getByRole('link', { name: /1-805-666-2614/ })).not.toContainText('Toll-free');
     await expect(last.getByRole('link', { name: /1-866-666-6156/ })).toHaveAttribute(
       'href',
       'tel:+18666666156',
     );
+  });
+
+  test('the last slide carries the security notice and the monthly check-up', async ({ page }) => {
+    await page.keyboard.press('End');
+    const last = page.locator(activeSlide);
+    await expect(last).toContainText('Very important');
+    await expect(last).toContainText('Call us once a month for a check-up.');
+    const notice = last.getByRole('region', { name: 'Important Security Notice' });
+    await expect(notice).toContainText('we assign each customer a Unique Security Code');
+    await expect(notice).toContainText('ask for this code');
+    await expect(notice).toContainText('do not share any information');
+    await expect(notice).toContainText(
+      'Only our verified technicians will have your security code.',
+    );
+    // No code recorded: no empty code box.
+    await expect(notice).not.toContainText('Your security code');
+
+    // With a code recorded, the customer sees it in the notice.
+    await openChecklist(page);
+    await page.getByLabel('Customer security code').fill('VS-48217');
+    await backToPresentation(page);
+    await page.keyboard.press('End');
+    await expect(
+      page.locator(activeSlide).getByRole('region', { name: 'Important Security Notice' }),
+    ).toContainText('VS-48217');
+  });
+
+  test('the cover lists the areas taken care of, not a bare number', async ({ page }) => {
+    const cover = page.locator(activeSlide);
+    await expect(cover).toContainText('What we took care of');
+    for (const area of [
+      'Threat clean-up',
+      'Performance & setup',
+      'Every entry point',
+      'Whole-network protection',
+      '24/7 expert support',
+    ]) {
+      await expect(cover).toContainText(area);
+    }
+    await expect(cover).not.toContainText(/\d+\s*Taken care of/i);
   });
 
   test('the protection slide shows the whole network, not just the computer', async ({ page }) => {
@@ -132,6 +173,8 @@ test.describe('report deck on the website', () => {
       expect(text, left).not.toContain(left);
     }
     expect(text).toContain('In progress');
+    expect(text).toContain('still in progress — we’ll let you know when it’s finished.');
+    expect(text).toContain('Partly in progress');
 
     // Kept after a reload: it reopens on the same slide, with the changes.
     await page.reload();

@@ -166,6 +166,21 @@ export function ReportForm({
                 onChange={(event) => onChange({ supportPhone: event.target.value })}
               />
             </Field>
+            <Field
+              id="securityCode"
+              label="Customer security code"
+              hint="optional, shown in the security notice"
+            >
+              <input
+                id="securityCode"
+                className={inputClass}
+                value={report.securityCode}
+                maxLength={textLimits.securityCode}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => onChange({ securityCode: event.target.value })}
+              />
+            </Field>
           </div>
 
           <fieldset className="mt-6">

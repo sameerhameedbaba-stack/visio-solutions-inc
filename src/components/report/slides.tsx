@@ -2,7 +2,6 @@ import {
   BrickWall,
   Clock3,
   ShieldCheck,
-  Mail,
   MailCheck,
   Phone,
   Router,
@@ -15,7 +14,6 @@ import {
   coverageUntil,
   environmentAreas,
   formatLongDate,
-  isTollFree,
   networkProtected,
   planById,
   reportSections,
@@ -141,24 +139,52 @@ function ItemCard({ item, status }: { item: ReportItem; status: ItemStatus }) {
   );
 }
 
-function TallyLine({ report, items }: { report: ServiceReport; items: ReportItem[] }) {
+/**
+ * One plain sentence under a slide's items: either everything on the slide is
+ * taken care of, or what is done and what is still in progress.
+ */
+function StatusLine({ report, items }: { report: ServiceReport; items: ReportItem[] }) {
   const counts = tally(report, items);
-  const parts = [
-    counts.done ? `${counts.done} done` : '',
-    counts.clear ? `${counts.clear} checked and all clear` : '',
-    counts.pending ? `${counts.pending} in progress` : '',
-  ].filter(Boolean);
+  const handled = counts.done + counts.clear;
+  if (!counts.pending) {
+    return (
+      <p
+        data-a
+        className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 py-1.5 pl-1.5 pr-4 text-[1rem] font-bold text-emerald-800 short:mt-3"
+      >
+        <Tick className="h-6 w-6" />
+        Everything on this slide is taken care of.
+      </p>
+    );
+  }
   return (
-    <p data-a className="mt-4 text-[1rem] font-semibold text-slate-700">
-      {parts.join(' · ')}
+    <p
+      data-a
+      className="mt-5 inline-flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 py-1.5 pl-1.5 pr-4 text-[1rem] font-bold text-amber-900 short:mt-3"
+    >
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-700 text-white">
+        <Clock3 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />
+      </span>
+      <span>
+        {handled ? `${handled} taken care of · ` : ''}
+        {counts.pending} still in progress — we’ll let you know when it’s finished.
+      </span>
     </p>
   );
 }
 
 /* ---- 1. Cover ------------------------------------------------------------- */
 
+/** Names of the areas, as listed on the cover. */
+const coverLabels: Record<string, string> = {
+  threats: 'Threat clean-up',
+  performance: 'Performance & setup',
+  entry: 'Every entry point',
+  protection: 'Security suite',
+  support: '24/7 expert support',
+};
+
 function CoverSlide({ report }: { report: ServiceReport }) {
-  const counts = tally(report);
   const plan = planById(report.plan);
   const until = coverageUntil(report.plan, report.serviceDate);
   const details = [
@@ -169,26 +195,16 @@ function CoverSlide({ report }: { report: ServiceReport }) {
     { term: 'Covered until', value: until },
     { term: 'Technician', value: report.technician },
   ].filter((detail) => detail.value);
-  const stats = [
-    {
-      value: counts.done,
-      label: 'Taken care of',
-      tone: 'text-emerald-800',
-      ring: 'border-emerald-200 bg-emerald-50',
-    },
-    {
-      value: counts.clear,
-      label: 'Checked — all clear',
-      tone: 'text-blue-800',
-      ring: 'border-blue-200 bg-blue-50',
-    },
-    {
-      value: counts.pending,
-      label: 'Still in progress',
-      tone: 'text-amber-900',
-      ring: 'border-amber-300 bg-amber-50',
-    },
-  ].filter((stat) => stat.value > 0);
+  const areas = reportSections.flatMap((section) => {
+    const items = shownItems(section, report);
+    if (!items.length) return [];
+    const label =
+      section.id === 'protection' && networkProtected(report)
+        ? 'Whole-network protection'
+        : coverLabels[section.id];
+    const pending = items.some((item) => report.statuses[item.id] === 'pending');
+    return [{ id: section.id, label, pending }];
+  });
   return (
     <Frame>
       <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
@@ -198,7 +214,7 @@ function CoverSlide({ report }: { report: ServiceReport }) {
             Here’s what we took care of <Spectrum>for you.</Spectrum>
           </h2>
           <p data-a className={deckType.lead}>
-            Here is everything we looked after — area by area, in plain words.
+            The next slides go through each area, one by one.
           </p>
           {details.length ? (
             <dl
@@ -235,25 +251,33 @@ function CoverSlide({ report }: { report: ServiceReport }) {
             </div>
             <Emoji name="check" className="absolute -bottom-[4%] -right-[6%] w-[38%]" />
           </div>
-          <ul className="mt-6 grid w-full gap-3 short:mt-4">
-            {stats.map(({ value, label, tone, ring }) => (
-              <li
-                data-a
-                key={label}
-                className={cn(
-                  'flex items-center gap-4 rounded-2xl border px-5 py-3 short:py-2',
-                  ring,
-                )}
-              >
-                <span
-                  className={cn('font-display text-[2.2rem] font-extrabold leading-none', tone)}
+          <div data-a className={cn(card, 'mt-6 w-full px-5 py-4 short:mt-4 short:py-3')}>
+            <h3 className="text-[0.8rem] font-bold uppercase tracking-[0.12em] text-slate-600">
+              What we took care of
+            </h3>
+            <ul className="mt-3 grid gap-2.5 short:gap-1.5">
+              {areas.map((area) => (
+                <li
+                  key={area.id}
+                  className="flex items-center gap-3 text-[1.08rem] font-bold text-slate-900"
                 >
-                  {value}
-                </span>
-                <span className={cn('text-[1.05rem] font-bold', tone)}>{label}</span>
-              </li>
-            ))}
-          </ul>
+                  {area.pending ? (
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-700 text-white">
+                      <Clock3 aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={3} />
+                    </span>
+                  ) : (
+                    <Tick className="h-6 w-6" />
+                  )}
+                  <span>{area.label}</span>
+                  {area.pending ? (
+                    <span className="ml-auto whitespace-nowrap text-[0.85rem] font-bold text-amber-900">
+                      Partly in progress
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </Frame>
@@ -363,7 +387,7 @@ function NetworkProtectionSlide({
               <ItemCard key={item.id} item={item} status={report.statuses[item.id] ?? 'skip'} />
             ))}
           </ul>
-          <TallyLine report={report} items={items} />
+          <StatusLine report={report} items={items} />
         </div>
       </div>
     </Frame>
@@ -386,7 +410,7 @@ function SectionSlide({ section, report }: { section: ReportSection; report: Ser
           <p data-a className={deckType.lead}>
             {section.lead}
           </p>
-          <TallyLine report={report} items={items} />
+          <StatusLine report={report} items={items} />
         </div>
         <ul
           aria-label={section.eyebrow}
@@ -504,14 +528,16 @@ function EnvironmentSlide({ report }: { report: ServiceReport }) {
 
 const supportSection = reportSections.find((section) => section.id === 'support');
 
+const coverageBenefits: { emoji: EmojiName; text: string }[] = [
+  { emoji: 'headphone', text: 'Real experts, available 24/7' },
+  { emoji: 'shield', text: 'Protection stays on for your whole term' },
+  { emoji: 'telephone', text: 'Call us once a month for a check-up' },
+];
+
 function CoverageSlide({ report }: { report: ServiceReport }) {
   const plan = planById(report.plan);
   const until = coverageUntil(report.plan, report.serviceDate);
   const supportItems = supportSection ? shownItems(supportSection, report) : [];
-  const contact: { icon: LucideIcon; label: string; value: string }[] = [
-    { icon: Mail, label: 'Email', value: company.email },
-    ...(report.supportPhone ? [{ icon: Phone, label: 'Phone', value: report.supportPhone }] : []),
-  ];
   return (
     <Frame>
       <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14">
@@ -581,7 +607,7 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
                       Your protection plan is active
                     </h3>
                     <p className="text-[1.02rem] font-bold text-blue-700">
-                      1-Year, 5-Year or Lifetime — as you chose
+                      For the full term you chose
                     </p>
                   </div>
                 </div>
@@ -593,22 +619,20 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
             )}
           </div>
 
-          <div data-a className={cn(card, 'p-6 short:py-4')}>
-            <h3 className="flex items-center gap-3 font-display text-xl font-extrabold text-slate-900">
-              <Emoji name="headphone" className="h-9 w-9" />
-              How to reach us
+          <div data-a className={cn(card, 'p-4 sm:p-6 short:py-4')}>
+            <h3 className="font-display text-xl font-extrabold text-slate-900">
+              What this means for you
             </h3>
-            <ul className="mt-3 grid gap-2">
-              {contact.map(({ icon: Icon, label, value }) => (
+            <ul className="mt-3 grid gap-2.5 short:gap-1.5">
+              {coverageBenefits.map(({ emoji, text }) => (
                 <li
-                  key={label}
-                  className="flex items-center gap-3 text-[1.08rem] font-bold text-slate-900"
+                  key={text}
+                  className="flex items-center gap-3 text-[1.05rem] font-bold text-slate-900"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-blue-700">
-                    <Icon aria-hidden="true" className="h-[18px] w-[18px]" />
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50">
+                    <Emoji name={emoji} className="h-7 w-7" />
                   </span>
-                  <span className="sr-only">{label}: </span>
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{value}</span>
+                  {text}
                 </li>
               ))}
             </ul>
@@ -621,102 +645,55 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
 
 /* ---- 8. Thank you --------------------------------------------------------- */
 
-const tips: { emoji: EmojiName; text: string }[] = [
-  { emoji: 'sparkles', text: 'Restart and install updates when your computer asks.' },
-  {
-    emoji: 'warning',
-    text: 'Don’t click surprise pop-ups or give anyone remote access — contact us first.',
-  },
-  { emoji: 'headphone', text: 'Something feels off? Reach out any time during your coverage.' },
-];
-
 function ThankYouSlide({ report }: { report: ServiceReport }) {
   const firstName = report.customerName.trim().split(/\s+/)[0] ?? '';
+  const code = report.securityCode.trim();
   return (
     <Frame>
-      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
-        <div>
+      <div className="grid w-full grid-cols-[minmax(0,1fr)] items-center gap-6 lg:grid-cols-[1fr_1.05fr] lg:gap-10">
+        <div className="min-w-0">
           <Eyebrow tone="good">Thank you</Eyebrow>
           <h2 data-a className={deckType.h2}>
             Thank you{firstName ? `, ${firstName}` : ''}.{' '}
             <Spectrum>We’re here whenever you need us.</Spectrum>
           </h2>
-          <h3
+
+          <div
             data-a
-            className="mt-7 text-[0.85rem] font-bold uppercase tracking-[0.12em] text-slate-600 short:mt-5"
+            className="mt-5 flex items-center gap-3 rounded-2xl border-2 border-amber-400 bg-amber-50 px-4 py-3 short:mt-3 short:py-2"
           >
-            Keeping it that way
-          </h3>
-          <ul className="mt-3 space-y-3 short:space-y-2">
-            {tips.map(({ emoji, text }) => (
-              <li data-a key={text} className={cn('flex items-center gap-3', deckType.item)}>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-sm">
-                  <Emoji name={emoji} className="h-7 w-7" />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
-          {report.notes.trim() ? (
-            <figure data-a className={cn(card, 'p-6')}>
-              <figcaption className="text-[0.8rem] font-bold uppercase tracking-[0.12em] text-blue-700">
-                Notes from your technician{report.technician ? ` · ${report.technician}` : ''}
-              </figcaption>
-              <p className="mt-2 whitespace-pre-line text-[1.05rem] leading-relaxed text-slate-800">
-                {report.notes.trim()}
-              </p>
-            </figure>
-          ) : null}
-          <div data-a className={cn(card, 'p-4 sm:p-6 short:py-4')}>
-            <h3 className="flex items-center gap-3 font-display text-[1.3rem] font-extrabold text-slate-900">
-              <Emoji name="telephone" className="h-9 w-9" />
+            <Emoji name="telephone" className="h-10 w-10 shrink-0" />
+            <p className="leading-tight">
+              <span className="block text-[0.78rem] font-extrabold uppercase tracking-[0.14em] text-amber-900">
+                Very important
+              </span>
+              <span className="block font-display text-[1.25rem] font-extrabold text-slate-900">
+                Call us once a month for a check-up.
+              </span>
+            </p>
+          </div>
+
+          <div data-a className={cn(card, 'mt-4 p-4 sm:p-5 short:mt-3 short:py-3')}>
+            <h3 className="flex items-center gap-3 font-display text-[1.2rem] font-extrabold text-slate-900">
+              <span aria-hidden="true">📞</span>
               Toll-Free Support Numbers
             </h3>
-            <ul className="mt-3 grid gap-2">
-              {supportNumbers
-                .filter((number) => isTollFree(number.display))
-                .map((number) => (
-                  <li key={number.tel}>
-                    <a
-                      href={`tel:${number.tel}`}
-                      className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-4 short:py-1.5"
-                    >
-                      <span className="whitespace-nowrap font-display text-[1.25rem] font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-[1.5rem] short:text-[1.3rem]">
-                        {number.display}
-                      </span>
-                      <span className="shrink-0 whitespace-nowrap rounded-full bg-emerald-700 px-2.5 py-0.5 text-[0.72rem] font-bold uppercase tracking-wide text-white">
-                        Toll-free
-                      </span>
-                    </a>
-                  </li>
-                ))}
+            <ul className="mt-2.5 grid gap-2 short:gap-1.5">
+              {supportNumbers.map((number) => (
+                <li key={number.tel}>
+                  <a
+                    href={`tel:${number.tel}`}
+                    className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 transition hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-4"
+                  >
+                    <Phone aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-700" />
+                    <span className="whitespace-nowrap font-display text-[1.25rem] font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-[1.4rem] short:text-[1.25rem]">
+                      {number.display}
+                    </span>
+                  </a>
+                </li>
+              ))}
             </ul>
-            {supportNumbers.some((number) => !isTollFree(number.display)) ? (
-              <>
-                <p className="mt-3 text-[0.8rem] font-bold uppercase tracking-[0.1em] text-slate-600">
-                  Also available
-                </p>
-                <ul className="mt-1.5 grid gap-2">
-                  {supportNumbers
-                    .filter((number) => !isTollFree(number.display))
-                    .map((number) => (
-                      <li key={number.tel}>
-                        <a
-                          href={`tel:${number.tel}`}
-                          className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 short:py-1.5"
-                        >
-                          <span className="whitespace-nowrap font-display text-[1.25rem] font-extrabold tabular-nums tracking-tight text-slate-900 sm:text-[1.5rem] short:text-[1.3rem]">
-                            {number.display}
-                          </span>
-                        </a>
-                      </li>
-                    ))}
-                </ul>
-              </>
-            ) : null}
-            <p className="mt-3 break-words text-[0.98rem] font-semibold text-slate-700">
+            <p className="mt-2.5 break-words text-[0.95rem] font-semibold text-slate-700">
               Or email <span className="font-bold text-slate-900">{company.email}</span>
               {report.supportPhone ? (
                 <>
@@ -726,6 +703,59 @@ function ThankYouSlide({ report }: { report: ServiceReport }) {
               ) : null}
             </p>
           </div>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+          <section
+            data-a
+            aria-labelledby="security-notice-title"
+            className="rounded-[1.6rem] border-2 border-red-300 bg-white p-5 shadow-[0_24px_50px_-30px_rgb(220_38_38/0.55)] sm:p-6 short:py-4"
+          >
+            <h3
+              id="security-notice-title"
+              className="flex items-center gap-3 font-display text-[1.3rem] font-extrabold text-red-800"
+            >
+              <Emoji name="locked" className="h-9 w-9 shrink-0" />
+              Important Security Notice
+            </h3>
+            <div className="mt-3 space-y-2.5 text-[1rem] leading-relaxed text-slate-800 short:space-y-1.5 short:text-[0.95rem] short:leading-snug">
+              <p>
+                To ensure your safety, we assign each customer a{' '}
+                <strong className="text-slate-900">Unique Security Code</strong>.
+              </p>
+              {code ? (
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-red-200 bg-red-50 px-4 py-2">
+                  <span className="text-[0.85rem] font-bold uppercase tracking-[0.1em] text-red-800">
+                    Your security code
+                  </span>
+                  <span className="break-all font-mono text-[1.4rem] font-extrabold tracking-[0.12em] text-slate-900">
+                    {code}
+                  </span>
+                </p>
+              ) : null}
+              <p>
+                If anyone contacts you regarding your computer or service,{' '}
+                <strong className="text-slate-900">ask for this code</strong>. If they cannot
+                provide it, <strong className="text-slate-900">do not share any information</strong>{' '}
+                and end the call.
+              </p>
+              <p>
+                Only our verified technicians will have your security code. This confirms you’re
+                speaking with the correct and trusted team.
+              </p>
+            </div>
+          </section>
+
+          {report.notes.trim() ? (
+            <figure data-a className={cn(card, 'p-5 short:py-3')}>
+              <figcaption className="text-[0.8rem] font-bold uppercase tracking-[0.12em] text-blue-700">
+                Notes from your technician{report.technician ? ` · ${report.technician}` : ''}
+              </figcaption>
+              <p className="mt-1.5 whitespace-pre-line text-[1rem] leading-relaxed text-slate-800">
+                {report.notes.trim()}
+              </p>
+            </figure>
+          ) : null}
         </div>
       </div>
     </Frame>
@@ -797,7 +827,7 @@ export function buildReportSlides(report: ServiceReport): DeckSlide[] {
     {
       id: 'thanks',
       label: 'Thank you',
-      note: 'Read the technician notes aloud, go through the three tips, and ask if they have any questions.',
+      note: 'Stress the monthly check-up call. Read the security notice together and make sure they know their security code. Then read any technician notes and ask if they have questions.',
       glow: ['#DB2777', '#7C3AED', '#2563EB'],
       render: () => <ThankYouSlide report={report} />,
     },

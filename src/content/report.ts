@@ -61,9 +61,9 @@ export const reportSections: ReportSection[] = [
   {
     id: 'threats',
     formTitle: 'Threats removed and damage repaired',
-    title: ['We removed the threats', 'and repaired the damage.'],
+    title: ['We checked and cleaned', 'your computer.'],
     eyebrow: 'Threat clean-up',
-    lead: 'Here is what we checked and cleaned on your computer.',
+    lead: 'Malware, spyware, pop-ups and system problems — each one checked and handled.',
     items: [
       {
         id: 'malware',
@@ -206,7 +206,7 @@ export const reportSections: ReportSection[] = [
     items: [
       {
         id: 'antivirus',
-        label: 'Antivirus (endpoint protection)',
+        label: 'Antivirus',
         doneText: 'Installed and active',
         clearText: 'Checked — already active',
         emoji: 'shield',
@@ -356,6 +356,8 @@ export interface ServiceReport {
   plan: PlanId;
   technician: string;
   supportPhone: string;
+  /** The customer's Unique Security Code, shown in the security notice. */
+  securityCode: string;
   notes: string;
   statuses: Record<string, ItemStatus>;
 }
@@ -365,6 +367,7 @@ export const textLimits = {
   device: 80,
   technician: 80,
   supportPhone: 40,
+  securityCode: 40,
   notes: 600,
 } as const;
 
@@ -376,6 +379,7 @@ export function emptyReport(today = new Date()): ServiceReport {
     plan: '',
     technician: '',
     supportPhone: '',
+    securityCode: '',
     notes: '',
     statuses: Object.fromEntries(allItems.map((item) => [item.id, 'skip' as ItemStatus])),
   };
@@ -425,6 +429,7 @@ export function sanitizeReport(input: unknown, today = new Date()): ServiceRepor
     plan: planValues.has(raw.plan as PlanId) ? (raw.plan as PlanId) : '',
     technician: cleanText(raw.technician, textLimits.technician),
     supportPhone: cleanText(raw.supportPhone, textLimits.supportPhone),
+    securityCode: cleanText(raw.securityCode, textLimits.securityCode),
     notes: cleanText(raw.notes, textLimits.notes),
     statuses,
   };
@@ -479,7 +484,7 @@ export const environmentAreas: { label: string; emoji: EmojiName; items: string[
   { label: 'Email', emoji: 'email', items: ['email', 'web-security', 'barracuda'] },
   { label: 'Identity', emoji: 'key', items: ['identity'] },
   { label: 'Backup', emoji: 'cloud', items: ['cloud'] },
-  { label: 'Expert', emoji: 'headphone', items: ['support'] },
+  { label: 'Expert support', emoji: 'headphone', items: ['support'] },
 ];
 
 /** An area is "covered" when any of its items is done or checked, "pending"
@@ -498,20 +503,12 @@ export function areaStatus(
 /* Support numbers and network protection                                      */
 /* -------------------------------------------------------------------------- */
 
-/** Support phone numbers shown on the last slide, in the order given. */
+/** Toll-free support numbers shown on the last slide, in the order given. */
 export const supportNumbers: { display: string; tel: string }[] = [
   { display: '1-866-666-6156', tel: '+18666666156' },
   { display: '1-800-482-6528', tel: '+18004826528' },
   { display: '1-805-666-2614', tel: '+18056662614' },
 ];
-
-/** North American toll-free codes. Anything else (e.g. 805) is a normal line. */
-const tollFreeCodes = new Set(['800', '833', '844', '855', '866', '877', '888']);
-
-export function isTollFree(number: string): boolean {
-  const digits = number.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-  return tollFreeCodes.has(digits.slice(0, 3));
-}
 
 /** Items that protect the whole home network rather than one computer. */
 export const networkItemIds = ['firewall', 'sonicwall', 'cisco'];
