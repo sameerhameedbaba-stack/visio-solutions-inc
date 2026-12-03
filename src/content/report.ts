@@ -2,10 +2,11 @@
  * Content and rules for the /report post-sales deck: the service report a
  * technician fills in after the work, then presents to the customer.
  *
- * Every slide answers a promise made in the /summary sales deck. The slides
- * only ever show what the technician actually recorded for this customer:
- * items start as "Not included" and stay off the slides until someone marks
- * them, so the customer is never told something was done when it was not.
+ * Every slide answers a promise made in the /summary sales deck. The deck
+ * opens straight on the slides with the standard service (every item done);
+ * the technician can open the checklist to change any item that does not
+ * apply to a customer. Wording is neutral ("Scanned and cleaned", not "Found
+ * and removed") so a slide never claims a finding that was not made.
  */
 import type { EmojiName } from '@/components/deck/parts';
 import { deckBrand } from './summary';
@@ -67,35 +68,35 @@ export const reportSections: ReportSection[] = [
       {
         id: 'malware',
         label: 'Malware',
-        doneText: 'Found and removed',
+        doneText: 'Scanned and cleaned',
         clearText: checked,
         emoji: 'bug',
       },
       {
         id: 'spyware',
         label: 'Spyware',
-        doneText: 'Found and removed',
+        doneText: 'Scanned and cleaned',
         clearText: checked,
         emoji: 'detective',
       },
       {
         id: 'adware',
         label: 'Adware & pop-ups',
-        doneText: 'Removed',
+        doneText: 'Cleaned up',
         clearText: checked,
         emoji: 'warning',
       },
       {
         id: 'hijack',
         label: 'Browser hijacks',
-        doneText: 'Removed',
+        doneText: 'Checked and cleaned',
         clearText: checked,
         emoji: 'globe',
       },
       {
         id: 'os-repair',
         label: 'Operating system',
-        doneText: 'Repaired',
+        doneText: 'Checked and repaired',
         clearText: 'Checked — no repair needed',
         emoji: 'tools',
       },
@@ -145,8 +146,8 @@ export const reportSections: ReportSection[] = [
       },
       {
         id: 'new-device',
-        label: 'New device setup',
-        doneText: 'Set up and ready',
+        label: 'Device setup',
+        doneText: 'Ready for safe daily use',
         clearText: 'Checked — already set up',
         emoji: 'rocket',
       },
@@ -380,6 +381,14 @@ export function emptyReport(today = new Date()): ServiceReport {
     supportPhone: '',
     notes: '',
     statuses: Object.fromEntries(allItems.map((item) => [item.id, 'skip' as ItemStatus])),
+  };
+}
+
+/** The standard service: every item done. What the deck shows by default. */
+export function standardReport(today = new Date()): ServiceReport {
+  return {
+    ...emptyReport(today),
+    statuses: Object.fromEntries(allItems.map((item) => [item.id, 'done' as ItemStatus])),
   };
 }
 

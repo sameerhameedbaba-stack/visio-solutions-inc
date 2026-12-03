@@ -91,15 +91,17 @@ export function ReportForm({
 
       <main className="mx-auto max-w-4xl px-4 pt-8 sm:px-6">
         <h1 className="font-display text-[clamp(1.9rem,4vw,2.6rem)] font-extrabold leading-tight tracking-[-0.02em] text-slate-900">
-          Fill in today’s service report
+          Adjust this customer’s report
         </h1>
         <p className="mt-3 max-w-2xl text-[1.05rem] leading-relaxed text-slate-700">
-          Mark what you actually did for this customer. Only items you mark appear on the slides —
-          everything starts as <strong className="text-slate-900">Not included</strong>. Then press{' '}
-          <strong className="text-slate-900">Start presentation</strong>.
+          The presentation shows the standard service with every item done. Add the customer’s
+          details and change anything that does not apply to them — items set to{' '}
+          <strong className="text-slate-900">Not included</strong> are left off the slides. Then
+          press <strong className="text-slate-900">Back to presentation</strong>.
         </p>
         <p className="mt-2 text-[0.92rem] font-medium text-slate-600">
-          Saved only in this browser on this computer. Press “New customer” to clear it.
+          Saved only in this browser on this computer. “New customer” resets it to the standard
+          service.
         </p>
 
         {/* Customer and service */}
@@ -286,7 +288,7 @@ export function ReportForm({
                 <span className="text-amber-900">{counts.pending} in progress</span>
               </>
             ) : (
-              'Mark at least one item to start.'
+              'Mark at least one item to show the presentation.'
             )}
           </p>
           <div className="flex gap-2">
@@ -305,7 +307,7 @@ export function ReportForm({
               className="inline-flex h-12 items-center gap-2 rounded-full bg-blue-700 px-6 text-[0.98rem] font-bold text-white shadow-[0_12px_24px_-12px_rgb(29_78_216/0.8)] transition hover:bg-blue-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-400 disabled:shadow-none"
             >
               <Play aria-hidden="true" className="h-4 w-4" />
-              Start presentation
+              Back to presentation
             </button>
           </div>
         </div>

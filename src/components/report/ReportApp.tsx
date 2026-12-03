@@ -4,33 +4,40 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PencilLine } from 'lucide-react';
 import { DeckShell } from '@/components/deck/DeckShell';
 import {
-  emptyReport,
   reportStorageKey,
   reportTitle,
   sanitizeReport,
+  standardReport,
   tally,
   type ItemStatus,
   type ServiceReport,
 } from '@/content/report';
-import { slideIndexFromHash } from '@/lib/deck-hash';
 import { ReportForm } from './ReportForm';
 import { buildReportSlides } from './slides';
 
+/**
+ * The report to show: the one saved in this browser if there is one with
+ * something on it, otherwise the standard service (every item done).
+ */
 function loadReport(): ServiceReport {
   try {
     const saved = window.localStorage.getItem(reportStorageKey);
-    return saved ? sanitizeReport(JSON.parse(saved)) : emptyReport();
+    if (saved) {
+      const report = sanitizeReport(JSON.parse(saved));
+      const counts = tally(report);
+      if (counts.done + counts.clear + counts.pending > 0) return report;
+    }
   } catch {
-    // Storage can be blocked (private windows, some file:// setups): start fresh.
-    return emptyReport();
+    // Storage can be blocked (private windows, some file:// setups).
   }
+  return standardReport();
 }
 
 function saveReport(report: ServiceReport) {
   try {
     window.localStorage.setItem(reportStorageKey, JSON.stringify(report));
   } catch {
-    // Not fatal: the report just is not kept after the page closes.
+    // Not fatal: changes just are not kept after the page closes.
   }
 }
 
@@ -47,32 +54,19 @@ function clearHash() {
 }
 
 /**
- * The /report post-sales deck: the technician fills in the checklist, then
- * presents slides built from it. The report stays in this browser only.
+ * The /report post-sales deck. Opens straight on the slides. The small pencil
+ * button in the top bar opens the checklist, where the technician can change
+ * anything that does not apply to this customer; changes stay in this browser.
  */
 export function ReportApp() {
-  const [report, setReport] = useState<ServiceReport>(() => emptyReport());
-  const [mode, setMode] = useState<'edit' | 'present'>('edit');
-  const [ready, setReady] = useState(false);
+  // The deck is rendered in the browser only, so the saved report can be read
+  // up front and the first frame already shows the right slides.
+  const [report, setReport] = useState<ServiceReport>(loadReport);
+  const [mode, setMode] = useState<'present' | 'edit'>('present');
 
-  // Load the saved report; reopen the presentation if the address points at a slide.
   useEffect(() => {
-    const saved = loadReport();
-    setReport(saved);
-    setReady(true);
-    const counts = tally(saved);
-    if (
-      counts.done + counts.clear + counts.pending > 0 &&
-      slideIndexFromHash(window.location.hash, 99) !== null
-    ) {
-      setMode('present');
-    }
-  }, []);
-
-  // Save on every change, but only after the saved report has been loaded.
-  useEffect(() => {
-    if (ready) saveReport(report);
-  }, [report, ready]);
+    saveReport(report);
+  }, [report]);
 
   const onChange = useCallback((patch: Partial<ServiceReport>) => {
     setReport((current) => ({ ...current, ...patch }));
@@ -83,10 +77,12 @@ export function ReportApp() {
   }, []);
 
   const onNewCustomer = useCallback(() => {
-    if (!window.confirm('Clear this report and start a new customer?')) return;
-    // Keep who is presenting and the support number; clear everything about the customer.
+    if (!window.confirm('Start a new customer? This resets the report to the standard service.')) {
+      return;
+    }
+    // Keep who is presenting and the support number; reset everything else.
     setReport((current) => ({
-      ...emptyReport(),
+      ...standardReport(),
       technician: current.technician,
       supportPhone: current.supportPhone,
     }));
@@ -101,38 +97,39 @@ export function ReportApp() {
   const onEdit = useCallback(() => {
     clearHash();
     setMode('edit');
+    window.scrollTo({ top: 0 });
   }, []);
 
   const slides = useMemo(() => buildReportSlides(report), [report]);
 
-  if (mode === 'present') {
+  if (mode === 'edit') {
     return (
-      <DeckShell
-        title={reportTitle}
-        label="Your service report"
-        slides={slides}
-        headerActions={
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex h-11 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 text-[0.95rem] font-bold text-slate-800 shadow-sm transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-          >
-            <PencilLine aria-hidden="true" className="h-4 w-4" />
-            <span className="hidden sm:inline">Edit report</span>
-            <span className="sr-only sm:hidden">Edit report</span>
-          </button>
-        }
+      <ReportForm
+        report={report}
+        onChange={onChange}
+        onStatus={onStatus}
+        onPresent={onPresent}
+        onNewCustomer={onNewCustomer}
       />
     );
   }
 
   return (
-    <ReportForm
-      report={report}
-      onChange={onChange}
-      onStatus={onStatus}
-      onPresent={onPresent}
-      onNewCustomer={onNewCustomer}
+    <DeckShell
+      title={reportTitle}
+      label="Your service report"
+      slides={slides}
+      headerActions={
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label="Edit report"
+          title="Edit report (for the technician)"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+        >
+          <PencilLine aria-hidden="true" className="h-5 w-5" />
+        </button>
+      }
     />
   );
 }

@@ -66,7 +66,7 @@ function Frame({ children }: { children: React.ReactNode }) {
 export function StatusPill({ status, item }: { status: ItemStatus; item: ReportItem }) {
   if (status === 'done') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 py-0.5 pl-0.5 pr-3 text-[0.9rem] font-bold text-emerald-800">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200 bg-emerald-50 py-0.5 pl-0.5 pr-3 text-[0.9rem] font-bold text-emerald-800">
         <Tick className="h-5 w-5" />
         {item.doneText}
       </span>
@@ -74,7 +74,7 @@ export function StatusPill({ status, item }: { status: ItemStatus; item: ReportI
   }
   if (status === 'clear') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-blue-800">
+      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-blue-200 bg-blue-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-blue-800">
         <span className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-700 text-white">
           <Search aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
         </span>
@@ -83,7 +83,7 @@ export function StatusPill({ status, item }: { status: ItemStatus; item: ReportI
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-amber-900">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-amber-300 bg-amber-50 py-0.5 pl-1 pr-3 text-[0.9rem] font-bold text-amber-900">
       <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-700 text-white">
         <Clock3 aria-hidden="true" className="h-3 w-3" strokeWidth={3} />
       </span>
@@ -212,8 +212,8 @@ function CoverSlide({ report }: { report: ServiceReport }) {
             Here’s what we took care of <Spectrum>for you.</Spectrum>
           </h2>
           <p data-a className={deckType.lead}>
-            Everything here was recorded by your technician. Each slide shows what we promised in
-            your summary — and exactly what was done about it.
+            Each slide shows what we promised in your summary — and what we have taken care of for
+            you.
           </p>
           {details.length ? (
             <dl
@@ -281,7 +281,7 @@ function SectionSlide({ section, report }: { section: ReportSection; report: Ser
   const items = shownItems(section, report);
   return (
     <Frame>
-      <div className="grid w-full items-center gap-10 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
+      <div className="grid w-full items-center gap-10 lg:grid-cols-[0.9fr_1.3fr] lg:gap-12">
         <div>
           <Eyebrow tone="good">{section.eyebrow}</Eyebrow>
           <h2 data-a className={deckType.h2}>
@@ -470,14 +470,25 @@ function CoverageSlide({ report }: { report: ServiceReport }) {
                 </p>
               </Highlighted>
             ) : (
-              <div className={cn(card, 'p-6')}>
-                <h3 className="font-display text-xl font-extrabold text-slate-900">
-                  Coverage plan
-                </h3>
-                <p className="mt-1 text-[1rem] font-semibold text-slate-700">
-                  Not recorded on this report — your technician will confirm it with you.
+              <Highlighted innerClassName="p-6 short:py-4">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50">
+                    <Emoji name="shield" className="h-12 w-12" />
+                  </span>
+                  <div>
+                    <h3 className="font-display text-[1.6rem] font-extrabold leading-tight text-slate-900">
+                      Your protection plan is active
+                    </h3>
+                    <p className="text-[1.02rem] font-bold text-blue-700">
+                      1-Year, 5-Year or Lifetime — as you chose
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-[0.95rem] font-bold text-emerald-800 short:mt-3">
+                  <Tick className="h-5 w-5" />
+                  Unlimited support during active coverage
                 </p>
-              </div>
+              </Highlighted>
             )}
           </div>
 
@@ -602,7 +613,7 @@ export function buildReportSlides(report: ServiceReport): DeckSlide[] {
     {
       id: 'cover',
       label: 'Your service report',
-      note: 'Greet them by name, confirm the device and the plan, then explain that each slide shows a promise from the summary and what was done about it.',
+      note: 'Greet them, confirm the device and the plan, then explain that each slide shows a promise from the summary and what we took care of. If anything on these slides was not done for this customer, use the pencil button to change it first.',
       glow: ['#10B981', '#2563EB', '#7C3AED'],
       render: () => <CoverSlide report={report} />,
     },

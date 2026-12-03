@@ -6,14 +6,19 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 /*
- * The /report post-sales deck (public/report, built by scripts/build-decks.mjs):
- * a checklist the technician fills in, then slides built from it. These tests
- * check that only what was marked reaches the slides, that the report is kept
- * in the browser, and that the folder works on its own from disk.
+ * The /report post-sales deck (public/report, built by scripts/build-decks.mjs).
+ * It opens straight on the slides with the standard service; the pencil button
+ * opens a checklist where the technician can change items for a customer.
+ * These tests cover both, persistence, accessibility, and the folder opened
+ * on its own from disk.
  */
 
 const deck = '/report/index.html';
 const activeSlide = 'section[aria-roledescription="slide"]:not([hidden]):not([aria-hidden="true"])';
+
+async function waitForDeck(page: Page) {
+  await expect(page.locator('[data-deck][data-ready]')).toHaveCount(1);
+}
 
 /** Click the visible choice for an item, the way a person would. */
 async function mark(page: Page, itemId: string, status: 'done' | 'clear' | 'pending' | 'skip') {
@@ -21,21 +26,14 @@ async function mark(page: Page, itemId: string, status: 'done' | 'clear' | 'pend
   await expect(page.locator(`input[name="status-${itemId}"][value="${status}"]`)).toBeChecked();
 }
 
-async function fillSample(page: Page) {
-  await page.getByLabel('Customer name').fill('Jane Smith');
-  await page.getByLabel('Device').fill('HP laptop, Windows 11');
-  await page.getByLabel('Technician').fill('Alex Morgan');
-  await page.locator('label:has(input[name="plan"][value="1-year"])').click();
-  await mark(page, 'malware', 'done');
-  await mark(page, 'spyware', 'clear');
-  await mark(page, 'wifi', 'done');
-  await mark(page, 'cloud', 'pending');
-  await mark(page, 'support', 'done');
+async function openChecklist(page: Page) {
+  await page.getByRole('button', { name: 'Edit report' }).click();
+  await expect(page.getByLabel('Customer name')).toBeVisible();
 }
 
-async function startPresentation(page: Page) {
-  await page.getByRole('button', { name: 'Start presentation' }).click();
-  await expect(page.locator('[data-deck][data-ready]')).toHaveCount(1);
+async function backToPresentation(page: Page) {
+  await page.getByRole('button', { name: 'Back to presentation' }).click();
+  await waitForDeck(page);
 }
 
 async function expectNoSeriousViolations(page: Page) {
@@ -56,68 +54,79 @@ test.describe('report deck on the website', () => {
     await page.goto(deck);
     await page.evaluate(() => window.localStorage.clear());
     await page.reload();
-    await expect(page.getByLabel('Customer name')).toBeVisible();
+    await waitForDeck(page);
   });
 
-  test('cannot be presented until something is marked', async ({ page }) => {
+  test('opens straight on the presentation, with no form in front of it', async ({ page }) => {
     await expect(page).toHaveTitle(/Your service report/);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-    await expect(page.getByRole('button', { name: 'Start presentation' })).toBeDisabled();
-    await expect(page.getByText('Mark at least one item to start.')).toBeVisible();
+    await expect(page.getByLabel('Customer name')).toHaveCount(0);
+    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^1 of 8: /);
+    await expect(page.getByRole('heading', { name: /what we took care of/i })).toBeVisible();
   });
 
-  test('shows only what was marked, each with its status in words', async ({ page }) => {
-    await fillSample(page);
-    await startPresentation(page);
-
-    // Cover, threats, entry points, the big picture, coverage, thank you.
-    await expect(page.locator('section[aria-roledescription="slide"]')).toHaveCount(6);
-    await expect(page.locator(activeSlide)).toContainText('Jane Smith');
-    await expect(page.locator(activeSlide)).toContainText('December');
-
+  test('shows the standard service as done, slide by slide', async ({ page }) => {
     await page.getByRole('button', { name: 'Next slide' }).click();
     const threats = page.locator(activeSlide);
     await expect(threats).toContainText('We remove the threat and repair the damage.');
-    await expect(threats).toContainText('Found and removed');
-    await expect(threats).toContainText('Checked — all clear');
-    await expect(threats).not.toContainText('Browser hijacks');
+    await expect(threats).toContainText('Scanned and cleaned');
+    await expect(threats).not.toContainText(/found/i);
+    await page.keyboard.press('End');
+    await expect(page.locator(activeSlide)).toContainText('Thank you');
+  });
 
+  test('the technician can change items, and the slides follow', async ({ page }) => {
+    await openChecklist(page);
+    await page.getByLabel('Customer name').fill('Jane Smith');
+    await page.locator('label:has(input[name="plan"][value="1-year"])').click();
+    await mark(page, 'spyware', 'clear');
+    await mark(page, 'hijack', 'skip');
+    await mark(page, 'cloud', 'pending');
+    for (const id of ['sonicwall', 'cisco', 'barracuda']) await mark(page, id, 'skip');
+    await backToPresentation(page);
+
+    await expect(page.locator(activeSlide)).toContainText('Jane Smith');
+    await expect(page.locator(activeSlide)).toContainText('1-Year Protection');
     await page.getByRole('button', { name: 'Next slide' }).click();
-    const entry = page.locator(activeSlide);
-    await expect(entry).toContainText('Secured');
-    await expect(entry).toContainText('In progress');
-
-    // Nothing that was left as "Not included" appears anywhere in the deck.
+    await expect(page.locator(activeSlide)).toContainText('Checked — all clear');
     const text = await page.locator('[data-deck]').evaluate((node) => node.textContent ?? '');
-    for (const left of ['Browser hijacks', 'New device setup', 'SonicWall', 'Cisco', 'Barracuda']) {
+    for (const left of ['Browser hijacks', 'SonicWall', 'Cisco', 'Barracuda']) {
       expect(text, left).not.toContain(left);
     }
-  });
+    expect(text).toContain('In progress');
 
-  test('keeps the report after a reload and goes back to editing', async ({ page }) => {
-    await fillSample(page);
-    await startPresentation(page);
+    // Kept after a reload: it reopens on the same slide, with the changes.
     await page.reload();
-    await expect(page.locator('[data-deck][data-ready]')).toHaveCount(1);
-    await page.getByRole('button', { name: 'Edit report' }).click();
-    await expect(page.getByLabel('Customer name')).toHaveValue('Jane Smith');
-    await expect(page.locator('input[name="status-malware"][value="done"]')).toBeChecked();
+    await waitForDeck(page);
+    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^2 of /);
+    await expect(page.locator(activeSlide)).toContainText('Checked — all clear');
+    await page.getByRole('button', { name: 'Previous slide' }).click();
+    await expect(page.locator(activeSlide)).toContainText('Jane Smith');
   });
 
-  test('"New customer" clears the customer but keeps the technician', async ({ page }) => {
-    await fillSample(page);
+  test('"New customer" resets to the standard service but keeps the technician', async ({
+    page,
+  }) => {
+    await openChecklist(page);
+    await page.getByLabel('Customer name').fill('Jane Smith');
+    await page.getByLabel('Technician').fill('Alex Morgan');
+    await mark(page, 'malware', 'skip');
     page.once('dialog', (dialog) => void dialog.accept());
     await page.getByRole('button', { name: 'New customer' }).click();
     await expect(page.getByLabel('Customer name')).toHaveValue('');
     await expect(page.getByLabel('Technician')).toHaveValue('Alex Morgan');
-    await expect(page.locator('input[name="status-malware"][value="skip"]')).toBeChecked();
-    await expect(page.getByRole('button', { name: 'Start presentation' })).toBeDisabled();
+    await expect(page.locator('input[name="status-malware"][value="done"]')).toBeChecked();
   });
 
-  test('form and every slide pass the accessibility audit', async ({ page }) => {
-    await expectNoSeriousViolations(page);
-    await fillSample(page);
-    await startPresentation(page);
+  test('cannot show an empty report', async ({ page }) => {
+    await openChecklist(page);
+    const skips = page.locator('label:has(input[value="skip"][name^="status-"])');
+    const count = await skips.count();
+    for (let i = 0; i < count; i += 1) await skips.nth(i).click();
+    await expect(page.getByRole('button', { name: 'Back to presentation' })).toBeDisabled();
+  });
+
+  test('every slide and the checklist pass the accessibility audit', async ({ page }) => {
     const count = await page.locator('section[aria-roledescription="slide"]').count();
     for (let n = 1; n <= count; n += 1) {
       if (n > 1) await page.getByRole('button', { name: 'Next slide' }).click();
@@ -125,6 +134,8 @@ test.describe('report deck on the website', () => {
       await page.waitForTimeout(1800);
       await expectNoSeriousViolations(page);
     }
+    await openChecklist(page);
+    await expectNoSeriousViolations(page);
   });
 });
 
@@ -158,11 +169,12 @@ test.describe('report folder on its own', () => {
     });
 
     await page.goto(`${folderUrl}index.html`);
-    await fillSample(page);
-    await startPresentation(page);
-    await expect(page.locator(activeSlide)).toContainText('Jane Smith');
+    await waitForDeck(page);
+    await expect(page.locator(activeSlide)).toHaveAttribute('aria-label', /^1 of 8: /);
     await page.getByRole('button', { name: 'Next slide' }).click();
-    await expect(page.locator(activeSlide)).toContainText('Found and removed');
+    await expect(page.locator(activeSlide)).toContainText('Scanned and cleaned');
+    await openChecklist(page);
+    await backToPresentation(page);
 
     expect(outside, 'requests outside the report folder').toEqual([]);
     expect(failed, 'failed requests').toEqual([]);

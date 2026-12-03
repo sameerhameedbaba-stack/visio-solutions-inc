@@ -9,6 +9,7 @@ import {
   formatLongDate,
   reportSections,
   sanitizeReport,
+  standardReport,
   shownItems,
   statusOptions,
   tally,
@@ -64,6 +65,20 @@ describe('a new report', () => {
 
   it('defaults the service date to today', () => {
     expect(emptyReport(today).serviceDate).toBe('2026-12-03');
+  });
+});
+
+describe('the standard service', () => {
+  it('is what the deck shows by default: every item done', () => {
+    const report = standardReport(today);
+    expect(Object.values(report.statuses).every((status) => status === 'done')).toBe(true);
+    expect(tally(report)).toEqual({ done: allItems.length, clear: 0, pending: 0 });
+  });
+
+  it('never claims a finding: wording describes the work, not what was found', () => {
+    for (const item of allItems) {
+      expect(item.doneText, item.id).not.toMatch(/found/i);
+    }
   });
 });
 
